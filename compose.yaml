@@ -1,0 +1,55 @@
+services:
+  web:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      DATABASE_URL: postgresql://mixfon:${DB_PASSWORD:?set DB_PASSWORD}@db/mixfon
+      STORAGE_ADDR: storage:50051
+    depends_on:
+      db:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: mixfon
+      POSTGRES_DB: mixfon
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mixfon"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  storage:
+    build: .
+    command: python storage.py
+    restart: on-failure
+    environment:
+      S3_ENDPOINT: http://minio:9000
+      S3_PUBLIC_ENDPOINT: http://localhost:9000
+      S3_BUCKET: mixfon
+      AWS_ACCESS_KEY_ID: mixfon
+      AWS_SECRET_ACCESS_KEY: ${S3_PASSWORD:?set S3_PASSWORD}
+    depends_on: [minio]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost',50051),2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  minio:
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+    command: server /data
+    ports: ["127.0.0.1:9000:9000"]
+    environment:
+      MINIO_ROOT_USER: mixfon
+      MINIO_ROOT_PASSWORD: ${S3_PASSWORD}
+    volumes: [objects:/data]
+volumes:
+  database:
+  objects:

@@ -1,0 +1,270 @@
+import hashlib
+import os
+import secrets
+import shutil
+import time
+from contextlib import asynccontextmanager
+from tempfile import SpooledTemporaryFile
+from typing import Literal
+
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
+
+import demo
+from database import DATA, ROOT, database, initialize, password_hash
+
+STORAGE = os.getenv("STORAGE_ADDR")
+LIMIT = 100 << 20
+
+
+@asynccontextmanager
+async def lifespan(app):
+    initialize()
+    demo.generate()
+    yield
+
+
+app = FastAPI(title="MixFon", lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=ROOT / "static"))
+
+
+@app.get("/")
+def index():
+    return FileResponse(ROOT / "static/index.html")
+
+
+def token_hash(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def visitor(request: Request):
+    with database() as q:
+        rows = q("""SELECT id,name,role FROM users JOIN sessions ON users.id=sessions.user_id
+                    WHERE token_hash=? AND expires_at>?""",
+                 token_hash(request.cookies.get("session", "")), int(time.time()))
+    return rows[0] if rows else {"id": None, "role": "guest"}
+
+
+def member(user=Depends(visitor)):
+    if not user["id"]:
+        raise HTTPException(401, "Войдите в аккаунт")
+    return user
+
+
+def moderator(user=Depends(member)):
+    if user["role"] not in ("admin", "superuser"):
+        raise HTTPException(403, "Недостаточно прав")
+    return user
+
+
+class Credentials(BaseModel):
+    name: str = Field(pattern=r"^[\w.-]{3,32}$")
+    password: str = Field(min_length=8, max_length=128)
+
+
+@app.post("/api/auth/{action}")
+def auth(action: Literal["login", "register"], data: Credentials, response: Response):
+    name = data.name.casefold()
+    with database() as q:
+        if action == "register":
+            if name == "admin" or not q("""INSERT INTO users (id,name,password_hash) VALUES (?,?,?)
+                                           ON CONFLICT DO NOTHING RETURNING id""",
+                                        secrets.token_hex(16), name, password_hash(data.password)):
+                raise HTTPException(409, "Имя занято")
+        rows = q("SELECT * FROM users WHERE name=?", name)
+        if not rows or not secrets.compare_digest(
+            rows[0]["password_hash"], password_hash(data.password, rows[0]["password_hash"].split(".")[0])
+        ):
+            raise HTTPException(401, "Проверьте имя и пароль")
+        token = secrets.token_urlsafe(32)
+        now = int(time.time())
+        q("DELETE FROM sessions WHERE expires_at<=?", now)
+        q("INSERT INTO sessions VALUES (?,?,?)", token_hash(token), rows[0]["id"], now + 604800)
+        response.set_cookie("session", token, max_age=604800, httponly=True, samesite="strict",
+                            secure=os.getenv("SECURE_COOKIE") == "1")
+
+
+@app.post("/api/logout")
+def logout(request: Request, response: Response):
+    with database() as q:
+        q("DELETE FROM sessions WHERE token_hash=?", token_hash(request.cookies.get("session", "")))
+    response.delete_cookie("session")
+
+
+@app.get("/api/state")
+def state(user=Depends(visitor)):
+    uid = user["id"]
+    staff = user["role"] in ("admin", "superuser")
+    with database() as q:
+        media = q("""SELECT id,title,kind,status,owner_id FROM media
+                     WHERE status='approved' OR owner_id=? OR ? ORDER BY title""", uid, staff)
+        tags = {}
+        for row in q("SELECT * FROM media_tags ORDER BY tag"):
+            tags.setdefault(row["media_id"], []).append(row["tag"])
+        for item in media:
+            item["tags"] = tags.get(item["id"], [])
+        visibility = "(public AND status='approved') OR owner_id=? OR (? AND status='pending')"
+        playlists = q("SELECT * FROM playlists WHERE " + visibility + " ORDER BY title", uid, staff)
+        layers = {}
+        for row in q(f"""SELECT playlist_id, media_id, volume FROM layers JOIN playlists
+                         ON playlist_id=playlists.id WHERE {visibility} ORDER BY position""", uid, staff):
+            layers.setdefault(row.pop("playlist_id"), []).append(row)
+        for playlist in playlists:
+            playlist["layers"] = layers.get(playlist["id"], [])
+        users = q("SELECT id,name,role FROM users ORDER BY name") if user["role"] == "superuser" else []
+    return dict(user=user, media=media, playlists=playlists, users=users)
+
+
+def remote(method, key, file=None, mime=None):
+    import grpc
+    from google.protobuf.wrappers_pb2 import BytesValue, StringValue
+
+    def chunks():
+        yield BytesValue(value=key.encode())
+        while chunk := file.read(256 * 1024):
+            yield BytesValue(value=chunk)
+
+    try:
+        with grpc.insecure_channel(STORAGE) as channel:
+            path = "/mixfon.Storage/" + method
+            if file is not None:
+                call = channel.stream_unary(path, BytesValue.SerializeToString, StringValue.FromString)
+                return call(chunks(), timeout=120, metadata=(("media-type", mime),)).value
+            call = channel.unary_unary(path, StringValue.SerializeToString, StringValue.FromString)
+            return call(StringValue(value=key), timeout=5).value
+    except grpc.RpcError:
+        raise HTTPException(503, "Хранилище недоступно")
+
+
+def save_media(file, user, kind, title, tags):
+    file.seek(0)
+    head = file.read(16)
+    file.seek(0)
+    mime = None
+    if kind == "video":
+        if head[4:8] == b"ftyp":
+            mime = "video/mp4"
+        elif head.startswith(bytes.fromhex("1a45dfa3")):
+            mime = "video/webm"
+    elif head.startswith(b"RIFF") and head[8:12] == b"WAVE":
+        mime = "audio/wav"
+    elif head.startswith(b"OggS"):
+        mime = "audio/ogg"
+    elif head.startswith(b"ID3") or (len(head) >= 2 and head[0] == 255 and head[1] >= 224):
+        mime = "audio/mpeg"
+    if not mime:
+        raise HTTPException(400, "Проверьте формат файла и категорию")
+    key = secrets.token_hex(16)
+    if STORAGE:
+        remote("Put", key, file, mime)
+    else:
+        with (DATA / key).open("wb") as target:
+            shutil.copyfileobj(file, target)
+    with database() as q:
+        q("INSERT INTO media VALUES (?,?,?,?,?,?,'pending')", key, user["id"], title, kind, key, mime)
+        for tag in tags:
+            q("INSERT INTO media_tags VALUES (?,?)", key, tag)
+    return key
+
+
+@app.post("/api/media")
+async def upload(request: Request, title: str, kind: Literal["sound", "music", "video"],
+                 tags: str = "", user=Depends(member)):
+    labels = {s.strip().casefold() for s in tags.split(",") if s.strip()}
+    if not 1 <= len(title.strip()) <= 80 or len(labels) > 10 or any(len(s) > 32 for s in labels):
+        raise HTTPException(400, "Нужно название до 80 символов и до 10 тегов по 32 символа")
+    with SpooledTemporaryFile(max_size=4 << 20) as file:
+        async for chunk in request.stream():
+            if file.tell() + len(chunk) > LIMIT:
+                raise HTTPException(413, "Максимальный размер файла 100 МБ")
+            await run_in_threadpool(file.write, chunk)
+        return await run_in_threadpool(save_media, file, user, kind, title.strip(), labels)
+
+
+@app.get("/api/media/{key}")
+def playback(key: str, user=Depends(visitor)):
+    with database() as q:
+        rows = q("""SELECT * FROM media WHERE id=? AND
+                    (status='approved' OR owner_id=? OR ?)""",
+                 key, user["id"], user["role"] in ("admin", "superuser"))
+    if not rows:
+        raise HTTPException(404, "Файл недоступен")
+    item = rows[0]
+    if STORAGE and item["owner_id"]:
+        return RedirectResponse(remote("Sign", key), headers={"Cache-Control": "no-store"})
+    return FileResponse(DATA / item["object_key"], media_type=item["mime"],
+                        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
+
+
+class Layer(BaseModel):
+    media_id: str
+    volume: int = Field(ge=0, le=100)
+
+
+class Mix(BaseModel):
+    title: str = Field(max_length=80)
+    public: bool
+    layers: list[Layer] = Field(min_length=1, max_length=12)
+    id: str | None = None
+    revision: int = 0
+
+
+@app.post("/api/playlists")
+def save(mix: Mix, user=Depends(member)):
+    key = mix.id or secrets.token_hex(16)
+    ids = {layer.media_id for layer in mix.layers}
+    if not mix.title.strip() or len(ids) != len(mix.layers):
+        raise HTTPException(400, "Укажите название и уберите повторы")
+    with database() as q:
+        videos = 0
+        for media_id in ids:
+            rows = q("""SELECT kind FROM media WHERE id=? AND
+                        (status='approved' OR (owner_id=? AND status='pending'))""", media_id, user["id"])
+            if not rows:
+                raise HTTPException(400, "Удалите недоступные или отклонённые файлы")
+            videos += rows[0]["kind"] == "video"
+        if videos > 1:
+            raise HTTPException(400, "Выберите одно видео")
+        if mix.id:
+            if not q("""UPDATE playlists SET title=?, public=?, status='pending', revision=revision+1
+                        WHERE id=? AND owner_id=? AND revision=? RETURNING id""",
+                     mix.title.strip(), mix.public, key, user["id"], mix.revision):
+                raise HTTPException(409, "Нет доступа или версия изменилась. Откройте микс заново")
+            q("DELETE FROM layers WHERE playlist_id=?", key)
+        else:
+            q("INSERT INTO playlists (id,owner_id,title,public) VALUES (?,?,?,?)",
+              key, user["id"], mix.title.strip(), mix.public)
+        for position, layer in enumerate(mix.layers):
+            q("INSERT INTO layers VALUES (?,?,?,?)", key, layer.media_id, position, layer.volume)
+    return key
+
+
+@app.post("/api/review/{resource}/{key}")
+def review(resource: Literal["media", "playlists"], key: str, status: Literal["approved", "rejected"],
+           revision: int = 0, user=Depends(moderator)):
+    with database() as q:
+        if resource == "playlists":
+            if status == "approved" and q("""SELECT 1 FROM layers JOIN media ON media_id=media.id
+                                             WHERE playlist_id=? AND media.status!='approved'""", key):
+                raise HTTPException(409, "Сначала одобрите все файлы")
+            changed = q("""UPDATE playlists SET status=? WHERE id=? AND status='pending'
+                           AND revision=? RETURNING id""", status, key, revision)
+        else:
+            changed = q("UPDATE media SET status=? WHERE id=? AND status='pending' RETURNING id", status, key)
+            if changed and status == "rejected":
+                q("""UPDATE playlists SET status='rejected' WHERE status='pending' AND id IN
+                     (SELECT playlist_id FROM layers WHERE media_id=?)""", key)
+        if not changed:
+            raise HTTPException(409, "Очередь изменилась. Обновите список")
+
+
+@app.post("/api/users/{key}")
+def role(key: str, role: Literal["admin", "user"], user=Depends(moderator)):
+    if user["role"] != "superuser":
+        raise HTTPException(403, "Только для суперпользователя")
+    with database() as q:
+        if not q("UPDATE users SET role=? WHERE id=? AND role!='superuser' RETURNING id", role, key):
+            raise HTTPException(404, "Нельзя изменить роль")

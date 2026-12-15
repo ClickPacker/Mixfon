@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MixFon — микшер атмосферы</title>
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/landscape.js"></script>
+<script defer src="/static/app.js"></script>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<video id="film" playsinline loop></video>
+<header>
+  <a class="brand" href="/"><svg width="37" height="36" viewBox="0 0 37 36" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M3 16v5m7-11v16m8-22v28m8-21v14m7-10v6"/></svg>MixFon</a>
+  <nav>
+    <button id="library" data-icon="list">Плейлисты</button>
+    <button id="review" data-icon="check" hidden>Проверка</button>
+    <button id="account" class="outline" data-icon="user">Войти</button>
+  </nav>
+</header>
+<main>
+  <section class="intro">
+    <h1 id="title">Вечер у озера</h1>
+    <button id="play" aria-label="Воспроизвести"></button>
+  </section>
+  <section class="mixer">
+    <div class="bar">
+      <h2>Мой микс</h2>
+      <button id="add" data-icon="plus">Добавить слой</button>
+      <button id="save" class="outline" data-icon="save">Сохранить</button>
+      <button id="screen" data-icon="expand" aria-label="На весь экран"></button>
+    </div>
+    <div id="layers"></div>
+  </section>
+</main>
+<dialog id="modal">
+  <div class="bar"><h2 id="heading"></h2><button id="close" data-icon="close" aria-label="Закрыть"></button></div>
+  <div id="content"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
