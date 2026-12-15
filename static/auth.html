@@ -1,0 +1,24 @@
+<section class="auth-panel">
+  <div class="auth-art" aria-hidden="true"></div>
+  <div class="auth-body">
+    <div class="tabs">
+      <a href="#login" id="login-tab">Вход</a>
+      <a href="#register" id="register-tab">Регистрация</a>
+    </div>
+    <h1 id="auth-title">Вход в MixFon</h1>
+    <form id="auth-form" method="post">
+      <label>Имя пользователя
+        <input name="name" autocomplete="username" minlength="3" maxlength="32" required>
+      </label>
+      <label>Пароль
+        <input id="password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required>
+      </label>
+      <label id="repeat" hidden>Повторите пароль
+        <input id="confirmation" type="password" autocomplete="new-password" maxlength="128">
+      </label>
+      <small id="hint" hidden>Имя от 3 до 32 символов. Подойдут буквы, цифры, точка, дефис и подчёркивание. Пароль от 8 символов.</small>
+      <p class="reason" id="auth-error" role="alert"></p>
+      <button class="primary" id="submit-auth">Войти</button>
+    </form>
+  </div>
+</section>

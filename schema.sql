@@ -55,3 +55,30 @@ CREATE TABLE IF NOT EXISTS favorites (
     PRIMARY KEY (user_id, playlist_id)
 );
 CREATE INDEX IF NOT EXISTS favorites_playlist ON favorites(playlist_id);
+
+CREATE TABLE IF NOT EXISTS account_restrictions (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    state TEXT NOT NULL CHECK (state IN ('blocked','archived'))
+);
+
+CREATE TABLE IF NOT EXISTS site_settings (
+    name TEXT PRIMARY KEY CHECK (name IN ('registration','uploads')),
+    enabled BOOLEAN NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS moderation_notes (
+    resource TEXT NOT NULL CHECK (resource IN ('media','playlists')),
+    target_id TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    PRIMARY KEY (resource, target_id)
+);
+
+CREATE TABLE IF NOT EXISTS admin_log (
+    id TEXT PRIMARY KEY,
+    created_at BIGINT NOT NULL,
+    actor_id TEXT NOT NULL REFERENCES users(id),
+    action TEXT NOT NULL,
+    target TEXT NOT NULL,
+    detail TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS admin_log_date ON admin_log(created_at);

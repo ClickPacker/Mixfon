@@ -1,0 +1,25 @@
+<section class="admin-layout">
+  <aside class="admin-side">
+    <h1>Управление</h1>
+    <small id="staff-role"></small>
+    <div id="sections">
+      <a href="#overview" data-icon="sound">Сводка</a>
+      <a href="#queue" data-icon="check">Модерация <span id="pending"></span></a>
+      <a href="#content-list" data-icon="list">Контент</a>
+      <a href="#people" data-icon="user">Пользователи</a>
+      <a href="#history" data-icon="clock">Журнал</a>
+      <a href="#settings" id="settings-link" data-icon="settings" hidden>Настройки</a>
+    </div>
+  </aside>
+  <section class="admin-main">
+    <div class="section-title"><h2 id="section-name">Сводка</h2>
+      <button class="outline" id="reload" data-icon="reload">Обновить</button>
+    </div>
+    <div id="metrics" hidden></div>
+    <div class="bar" id="tools" hidden>
+      <label class="find" data-icon="search"><input id="lookup" type="search" placeholder="Поиск" aria-label="Поиск"></label>
+      <select id="filter" aria-label="Фильтр"></select>
+    </div>
+    <div id="entries"></div>
+  </section>
+</section>

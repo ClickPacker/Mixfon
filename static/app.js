@@ -1,5 +1,8 @@
 const $ = id => document.getElementById(id)
 const icons = {
+  clock:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2",
+  settings:"M3 7h6m4 0h8M3 17h11m4 0h3M13 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+  reload:"M20 11a8 8 0 1 0-2 7M20 4v7h-7",
   search:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6',
   left:'M15 5l-7 7 7 7', right:'M9 5l7 7-7 7',
   prev:'M5 5v14M19 5L8 12l11 7z',next:'M19 5v14M5 5l11 7-11 7z',
@@ -47,7 +50,7 @@ async function refresh(){
   state=await api('state')
   $('account').innerHTML=icon('user')
   $('account').append(state.user.name||'Войти')
-  $('review').hidden=!['admin','superuser'].includes(state.user.role)
+  $('admin-link').hidden=!['admin','superuser'].includes(state.user.role)
 }
 function button(label,action,style=''){
   const b=document.createElement('button')
@@ -74,7 +77,7 @@ function modal(title,html=''){
 }
 $('close').onclick=()=>$('modal').close()
 function bind(action){
-  const form=document.querySelector('form')
+  const form=$('content').querySelector('form')
   form.onsubmit=async e=>{
     e.preventDefault()
     const submit=e.submitter
@@ -83,47 +86,44 @@ function bind(action){
     finally{submit.disabled=false}
   }
 }
-function login(next){
-  modal('Аккаунт','<form><input name="name" autocomplete="username" required pattern="[a-zA-Zа-яА-ЯёЁ0-9._\\-]{3,32}" placeholder="Имя пользователя"><input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="Пароль"><small>Имя от 3 до 32 символов. Пароль от 8 символов.</small><button class="primary" value="login">Войти</button><button value="register">Зарегистрироваться</button></form>')
-  bind(async(data,b)=>{
-    await api('auth/'+b.value,data)
-    await refresh()
-    $('modal').close()
-    if(next) next()
-    else location.reload()
-  })
+function login(action=''){
+  const path=location.pathname+location.search+location.hash
+  const draft=window.playerDraft?.()
+  sessionStorage.setItem('mixfon-return',JSON.stringify({path,action,draft}))
+  location.assign('/auth?next='+encodeURIComponent(path))
+}
+function consumeReturn(){
+  const raw=sessionStorage.getItem('mixfon-return')
+  sessionStorage.removeItem('mixfon-return')
+  if(!raw||!state.user.id) return
+  const saved=JSON.parse(raw)
+  if(saved.path!==location.pathname+location.search+location.hash) return
+  if(saved.action.startsWith('favorite:')){
+    const id=saved.action.slice(9)
+    const p=state.playlists.find(p=>p.id===id)
+    if(p&&published(p)&&!p.favorite){
+      api('favorites/'+id+'?enabled=true',{}).then(()=>{
+        p.favorite=true
+        for(const b of document.querySelectorAll('.heart')){
+          if(b.dataset.playlist===id){
+            b.setAttribute('aria-pressed','true')
+            b.title=b.ariaLabel='Убрать из избранного'
+          }
+        }
+        notify('Добавлено в избранное')
+      })
+    }
+  }
+  return saved
 }
 $('account').onclick=async()=>{
   await refresh()
   if(!state.user.id) return login()
   const box=modal(state.user.name)
   box.append(link('Мой профиль','/authors/'+state.user.id))
-  for(const m of state.media.filter(m=>m.owner_id===state.user.id)) box.append(row(m.title,statuses[m.status]))
-  for(const u of state.users.filter(u=>u.role!=='superuser')){
-    const admin=u.role==='admin'
-    box.append(row(u.name,admin?'Администратор':'Пользователь',button(admin?'Снять права':'Назначить админом',async()=>{
-      await api('users/'+u.id+'?role='+(admin?'user':'admin'),{})
-      $('account').click()
-    })))
-  }
-  box.append(button('Выйти',async()=>{await api('logout',{});location.reload()},'outline'))
+  for(const m of state.media.filter(m=>m.owner_id===state.user.id)) box.append(row(m.title,[statuses[m.status],m.reason].filter(Boolean).join(' · ')))
+  box.append(button('Выйти',async()=>{await api('logout',{});location.replace('/')},'outline'))
 }
-$('review').onclick=async()=>{
-  await refresh()
-  const box=modal('На проверке')
-  for(const resource of ['media','playlists']){
-    for(const m of state[resource].filter(item=>item.status==='pending')){
-      const decide=async status=>{
-        await api('review/'+resource+'/'+m.id+'?status='+status+'&revision='+(m.revision||0),{})
-        $('review').click()
-      }
-      const preview=link('Проверить',m.layers?'/playlists/'+m.id:'/create?preview='+m.id)
-      box.append(row(m.title,kinds[m.kind]||'Плейлист',preview,button('Одобрить',()=>decide('approved'),'outline'),button('Отклонить',()=>decide('rejected'))))
-    }
-  }
-  if(!box.children.length) box.append('Все материалы проверены')
-}
-
 function element(tag,style='',label=''){
   const node=document.createElement(tag)
   node.className=style
@@ -156,7 +156,7 @@ function artwork(p){
 }
 function favoriteButton(p,after){
   const b=button('',async()=>{
-    if(!state.user.id) return login(()=>b.click())
+    if(!state.user.id) return login('favorite:'+p.id)
     b.disabled=true
     try{
       await api('favorites/'+p.id+'?enabled='+!p.favorite,{})

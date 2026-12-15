@@ -3,6 +3,7 @@ services:
   web:
     volumes:
       - ./app.py:/app/app.py:ro
+      - ./administration.py:/app/administration.py:ro
       - ./database.py:/app/database.py:ro
       - ./demo.py:/app/demo.py:ro
       - ./schema.sql:/app/schema.sql:ro

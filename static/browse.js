@@ -17,6 +17,7 @@ function card(p,personal=false){
   info.append(link(p.title,url,'card-title'))
   if(personal){
     info.append(element('small','',(p.public?'Публичный':'Приватный')+' · '+statuses[p.status]))
+    if(p.reason) info.append(element('small','reason',p.reason))
   }else info.append(authorLink(p))
   caption.append(info)
   if(published(p)) caption.append(favoriteButton(p,()=>{
@@ -103,6 +104,7 @@ function feed(){
   select('all')
 }
 refresh().then(()=>{
+  consumeReturn()
   if(location.pathname==='/library'){
     window.onhashchange=renderLibrary
     renderLibrary()

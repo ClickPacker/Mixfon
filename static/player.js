@@ -128,7 +128,7 @@ function catalog(){
 }
 $('add').onclick=async()=>{await refresh();catalog()}
 function upload(){
-  if(!state.user.id) return login(upload)
+  if(!state.user.id) return login('upload')
   modal('Загрузить файл',`<form><input name="title" placeholder="Название" required maxlength="80"><select name="kind">${categories()}</select><input name="tags" placeholder="Теги через запятую"><input id="file" type="file" required accept=".mp3,.ogg,.wav,.mp4,.webm"><small>MP3, OGG, WAV, MP4 или WebM до 100 МБ. Файл отправится на проверку.</small><button class="primary">Загрузить и добавить</button></form>`)
   bind(async data=>{
     const key=await api('media?'+new URLSearchParams(data),$('file').files[0])
@@ -138,7 +138,7 @@ function upload(){
   })
 }
 function save(){
-  if(!state.user.id) return login(save)
+  if(!state.user.id) return login('save')
   if(!tracks.size) return catalog()
   const own=current?.owner_id===state.user.id
   modal(own?'Изменить плейлист':'Сохранить плейлист','<form><input id="name" name="title" required maxlength="80" placeholder="Название"><label><input id="public" type="checkbox" name="public"> Публичный плейлист</label><small>Плейлист станет доступен после проверки. Одобренные файлы попадут в общий каталог.</small><button class="primary">Отправить на проверку</button></form>')
@@ -165,7 +165,7 @@ function heading(){
   $('bookmark').replaceChildren()
   const own=current?.owner_id===state.user.id
   if(current?.author) $('byline').append(authorLink(current))
-  if(own) $('byline').append(element('small','',statuses[current.status]))
+  if(own) $('byline').append(element('small','',[statuses[current.status],current.reason].filter(Boolean).join(' · ')))
   if(current&&published(current)) $('bookmark').append(favoriteButton(current))
   $('save').innerHTML=icon('save')
   $('save').append(current?.author&&!own?'Сохранить копию':'Сохранить')
@@ -237,4 +237,21 @@ function loadPlayer(){
   openMix(mix)
 }
 window.onpopstate=loadPlayer
-refresh().then(loadPlayer)
+window.playerDraft=()=>({
+  layers:Array.from(tracks,([media_id,t])=>({media_id,volume:t.volume,muted:t.muted})),
+  master:$('master').value
+})
+refresh().then(()=>{
+  loadPlayer()
+  const saved=consumeReturn()
+  if(!saved?.draft||$('player').hidden) return
+  tracks.forEach((_,key)=>remove(key))
+  $('master').value=saved.draft.master
+  for(const layer of saved.draft.layers){
+    add(layer.media_id,layer.volume)
+    if(tracks.has(layer.media_id)) tracks.get(layer.media_id).muted=layer.muted
+  }
+  render()
+  if(saved.action==='save') save()
+  if(saved.action==='upload') upload()
+})

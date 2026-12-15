@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+import administration
 import demo
 from database import DATA, ROOT, database, initialize, password_hash, seed_collection
 
@@ -68,7 +69,8 @@ def token_hash(token):
 def visitor(request: Request):
     with database() as q:
         rows = q("""SELECT id,name,role FROM users JOIN sessions ON users.id=sessions.user_id
-                    WHERE token_hash=? AND expires_at>?""",
+                    WHERE token_hash=? AND expires_at>?
+                    AND NOT EXISTS (SELECT 1 FROM account_restrictions r WHERE r.user_id=users.id)""",
                  token_hash(request.cookies.get("session", "")), int(time.time()))
     return rows[0] if rows else {"id": None, "role": "guest"}
 
@@ -85,6 +87,30 @@ def moderator(user=Depends(member)):
     return user
 
 
+app.include_router(administration.routes(moderator))
+
+
+@app.get("/admin", include_in_schema=False)
+def admin_page(user=Depends(visitor)):
+    if not user["id"]:
+        return RedirectResponse("/auth?next=/admin")
+    if user["role"] not in ("admin", "superuser"):
+        return HTMLResponse("""<!doctype html><html lang="ru"><meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Доступ ограничен · MixFon</title><link rel="stylesheet" href="/static/style.css">
+            <main class="empty"><h1>Доступ ограничен</h1>
+            <p>Управление доступно только администраторам.</p>
+            <a href="/">Вернуться в обзор</a></main></html>""", status_code=403)
+    response = page("admin.html", "Управление", "admin")
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.get("/auth", include_in_schema=False)
+def auth_page():
+    return page("auth.html", "Вход и регистрация", "auth")
+
+
 class Credentials(BaseModel):
     name: str = Field(pattern=r"^[\w.-]{3,32}$")
     password: str = Field(min_length=8, max_length=128)
@@ -95,6 +121,8 @@ def auth(action: Literal["login", "register"], data: Credentials, response: Resp
     name = data.name.casefold()
     with database() as q:
         if action == "register":
+            if not administration.settings(q)["registration"]:
+                raise HTTPException(403, "Регистрация временно закрыта")
             if name in ("admin", "mixfon") or not q("""INSERT INTO users (id,name,password_hash) VALUES (?,?,?)
                                            ON CONFLICT DO NOTHING RETURNING id""",
                                         secrets.token_hex(16), name, password_hash(data.password)):
@@ -104,6 +132,8 @@ def auth(action: Literal["login", "register"], data: Credentials, response: Resp
             rows[0]["password_hash"], password_hash(data.password, rows[0]["password_hash"].split(".")[0])
         ):
             raise HTTPException(401, "Проверьте имя и пароль")
+        if q("SELECT 1 FROM account_restrictions WHERE user_id=?", rows[0]["id"]):
+            raise HTTPException(403, "Доступ к аккаунту ограничен")
         token = secrets.token_urlsafe(32)
         now = int(time.time())
         q("DELETE FROM sessions WHERE expires_at<=?", now)
@@ -142,8 +172,14 @@ def state(user=Depends(visitor)):
             layers.setdefault(row.pop("playlist_id"), []).append(row)
         for playlist in playlists:
             playlist["layers"] = layers.get(playlist["id"], [])
-        users = q("SELECT id,name,role FROM users WHERE id!='editor' ORDER BY name") if user["role"] == "superuser" else []
-    return dict(user=user, media=media, playlists=playlists, users=users)
+        if uid:
+            for resource, items in (("media", media), ("playlists", playlists)):
+                rejected = {item["id"]: item for item in items if item["status"] == "rejected"}
+                if rejected:
+                    for row in q("SELECT target_id,reason FROM moderation_notes WHERE resource=?", resource):
+                        if row["target_id"] in rejected:
+                            rejected[row["target_id"]]["reason"] = row["reason"]
+    return dict(user=user, media=media, playlists=playlists)
 
 
 @app.post("/api/favorites/{key}")
@@ -212,6 +248,9 @@ def save_media(file, user, kind, title, tags):
 @app.post("/api/media")
 async def upload(request: Request, title: str, kind: Literal["sound", "music", "video"],
                  tags: str = "", user=Depends(member)):
+    with database() as q:
+        if not administration.settings(q)["uploads"]:
+            raise HTTPException(403, "Загрузка файлов временно отключена")
     labels = {s.strip().casefold() for s in tags.split(",") if s.strip()}
     if not 1 <= len(title.strip()) <= 80 or len(labels) > 10 or any(len(s) > 32 for s in labels):
         raise HTTPException(400, "Нужно название до 80 символов и до 10 тегов по 32 символа")
@@ -273,6 +312,7 @@ def save(mix: Mix, user=Depends(member)):
                         WHERE id=? AND owner_id=? AND revision=? RETURNING id""",
                      mix.title.strip(), mix.public, key, user["id"], mix.revision):
                 raise HTTPException(409, "Нет доступа или версия изменилась. Откройте микс заново")
+            q("DELETE FROM moderation_notes WHERE resource='playlists' AND target_id=?", key)
             q("DELETE FROM layers WHERE playlist_id=?", key)
         else:
             q("INSERT INTO playlists (id,owner_id,title,public) VALUES (?,?,?,?)",
@@ -280,31 +320,3 @@ def save(mix: Mix, user=Depends(member)):
         for position, layer in enumerate(mix.layers):
             q("INSERT INTO layers VALUES (?,?,?,?)", key, layer.media_id, position, layer.volume)
     return key
-
-
-@app.post("/api/review/{resource}/{key}")
-def review(resource: Literal["media", "playlists"], key: str, status: Literal["approved", "rejected"],
-           revision: int = 0, user=Depends(moderator)):
-    with database() as q:
-        if resource == "playlists":
-            if status == "approved" and q("""SELECT 1 FROM layers JOIN media ON media_id=media.id
-                                             WHERE playlist_id=? AND media.status!='approved'""", key):
-                raise HTTPException(409, "Сначала одобрите все файлы")
-            changed = q("""UPDATE playlists SET status=? WHERE id=? AND status='pending'
-                           AND revision=? RETURNING id""", status, key, revision)
-        else:
-            changed = q("UPDATE media SET status=? WHERE id=? AND status='pending' RETURNING id", status, key)
-            if changed and status == "rejected":
-                q("""UPDATE playlists SET status='rejected' WHERE status='pending' AND id IN
-                     (SELECT playlist_id FROM layers WHERE media_id=?)""", key)
-        if not changed:
-            raise HTTPException(409, "Очередь изменилась. Обновите список")
-
-
-@app.post("/api/users/{key}")
-def role(key: str, role: Literal["admin", "user"], user=Depends(moderator)):
-    if user["role"] != "superuser":
-        raise HTTPException(403, "Только для суперпользователя")
-    with database() as q:
-        if not q("UPDATE users SET role=? WHERE id=? AND id!='editor' AND role!='superuser' RETURNING id", role, key):
-            raise HTTPException(404, "Нельзя изменить роль")
