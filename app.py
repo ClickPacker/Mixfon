@@ -8,13 +8,13 @@ from tempfile import SpooledTemporaryFile
 from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 import demo
-from database import DATA, ROOT, database, initialize, password_hash
+from database import DATA, ROOT, database, initialize, password_hash, seed_collection
 
 STORAGE = os.getenv("STORAGE_ADDR")
 LIMIT = 100 << 20
@@ -23,6 +23,7 @@ LIMIT = 100 << 20
 @asynccontextmanager
 async def lifespan(app):
     initialize()
+    seed_collection()
     demo.generate()
     yield
 
@@ -31,9 +32,33 @@ app = FastAPI(title="MixFon", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=ROOT / "static"))
 
 
-@app.get("/")
+def page(template, title, script):
+    static = ROOT / "static"
+    shell = (static / "index.html").read_text()
+    content = (static / template).read_text()
+    return HTMLResponse(shell.replace("{{title}}", title).replace("{{page}}", content)
+                        .replace("{{script}}", script))
+
+
+@app.get("/", include_in_schema=False)
 def index():
-    return FileResponse(ROOT / "static/index.html")
+    return page("feed.html", "Обзор", "browse")
+
+
+@app.get("/library", include_in_schema=False)
+def library():
+    return page("library.html", "Мои плейлисты", "browse")
+
+
+@app.get("/authors/{author_id}", include_in_schema=False)
+def author(author_id: str):
+    return page("author.html", "Автор", "browse")
+
+
+@app.get("/create", include_in_schema=False)
+@app.get("/playlists/{key}", include_in_schema=False)
+def player():
+    return page("player.html", "Плеер", "player")
 
 
 def token_hash(token):
@@ -70,7 +95,7 @@ def auth(action: Literal["login", "register"], data: Credentials, response: Resp
     name = data.name.casefold()
     with database() as q:
         if action == "register":
-            if name == "admin" or not q("""INSERT INTO users (id,name,password_hash) VALUES (?,?,?)
+            if name in ("admin", "mixfon") or not q("""INSERT INTO users (id,name,password_hash) VALUES (?,?,?)
                                            ON CONFLICT DO NOTHING RETURNING id""",
                                         secrets.token_hex(16), name, password_hash(data.password)):
                 raise HTTPException(409, "Имя занято")
@@ -107,15 +132,29 @@ def state(user=Depends(visitor)):
         for item in media:
             item["tags"] = tags.get(item["id"], [])
         visibility = "(public AND status='approved') OR owner_id=? OR (? AND status='pending')"
-        playlists = q("SELECT * FROM playlists WHERE " + visibility + " ORDER BY title", uid, staff)
+        playlists = q(f"""SELECT p.*, u.name AS author, f.playlist_id IS NOT NULL AS favorite
+                          FROM playlists p JOIN users u ON u.id=p.owner_id
+                          LEFT JOIN favorites f ON f.playlist_id=p.id AND f.user_id=?
+                          WHERE {visibility} ORDER BY (p.owner_id='editor'), p.title""", uid, uid, staff)
         layers = {}
         for row in q(f"""SELECT playlist_id, media_id, volume FROM layers JOIN playlists
                          ON playlist_id=playlists.id WHERE {visibility} ORDER BY position""", uid, staff):
             layers.setdefault(row.pop("playlist_id"), []).append(row)
         for playlist in playlists:
             playlist["layers"] = layers.get(playlist["id"], [])
-        users = q("SELECT id,name,role FROM users ORDER BY name") if user["role"] == "superuser" else []
+        users = q("SELECT id,name,role FROM users WHERE id!='editor' ORDER BY name") if user["role"] == "superuser" else []
     return dict(user=user, media=media, playlists=playlists, users=users)
+
+
+@app.post("/api/favorites/{key}")
+def favorite(key: str, enabled: bool, user=Depends(member)):
+    with database() as q:
+        if not enabled:
+            q("DELETE FROM favorites WHERE user_id=? AND playlist_id=?", user["id"], key)
+            return
+        if not q("SELECT id FROM playlists WHERE id=? AND public AND status='approved'", key):
+            raise HTTPException(404, "Плейлист недоступен")
+        q("INSERT INTO favorites VALUES (?,?) ON CONFLICT DO NOTHING", user["id"], key)
 
 
 def remote(method, key, file=None, mime=None):
@@ -195,7 +234,8 @@ def playback(key: str, user=Depends(visitor)):
     item = rows[0]
     if STORAGE and item["owner_id"]:
         return RedirectResponse(remote("Sign", key), headers={"Cache-Control": "no-store"})
-    return FileResponse(DATA / item["object_key"], media_type=item["mime"],
+    base = ROOT / "static" if item["object_key"].startswith("media/") else DATA
+    return FileResponse(base / item["object_key"], media_type=item["mime"],
                         headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
 
 
@@ -266,5 +306,5 @@ def role(key: str, role: Literal["admin", "user"], user=Depends(moderator)):
     if user["role"] != "superuser":
         raise HTTPException(403, "Только для суперпользователя")
     with database() as q:
-        if not q("UPDATE users SET role=? WHERE id=? AND role!='superuser' RETURNING id", role, key):
+        if not q("UPDATE users SET role=? WHERE id=? AND id!='editor' AND role!='superuser' RETURNING id", role, key):
             raise HTTPException(404, "Нельзя изменить роль")

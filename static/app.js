@@ -1,5 +1,10 @@
 const $ = id => document.getElementById(id)
 const icons = {
+  search:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6',
+  left:'M15 5l-7 7 7 7', right:'M9 5l7 7-7 7',
+  prev:'M5 5v14M19 5L8 12l11 7z',next:'M19 5v14M5 5l11 7-11 7z',
+  volume:'M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14',
+  heart:'M12 21L3 12C-2 5 7 0 12 6C17 0 26 5 21 12Z',
   list:'M3 5h17M3 11h11M3 17h7m6 3V11l5-1m-5 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0',
   plus:'M12 4v16M4 12h16',close:'M6 6l12 12M6 18L18 6',
@@ -19,9 +24,7 @@ function icon(name){
 document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)))
 const kinds = {music:'Музыка',sound:'Звуки',video:'Видео'}
 const statuses = {approved:'Одобрен',pending:'На проверке',rejected:'Отклонён'}
-let state, current, playing=false, timer
-const tracks = new Map()
-const film = $('film')
+let state, timer
 function notify(message){
   const toast=$('toast')
   const container=$('modal').open ? $('modal') : document.body
@@ -70,144 +73,6 @@ function modal(title,html=''){
   return $('content')
 }
 $('close').onclick=()=>$('modal').close()
-function fade(track){
-  cancelAnimationFrame(track.frame)
-  const start=performance.now(), from=track.player.volume
-  const to=playing&&!track.muted?track.volume/100:0
-  function step(now){
-    const t=Math.min(1,(now-start)/250)
-    track.player.volume=Math.min(1,Math.max(0,from+(to-from)*t))
-    if(t<1) track.frame=requestAnimationFrame(step)
-    else {
-      track.frame=null
-      if(!playing) track.player.pause()
-    }
-  }
-  track.frame=requestAnimationFrame(step)
-}
-function sync(track){
-  if(playing) track.player.play().catch(error=>{
-    if(error.name!=='AbortError') notify('Не удалось воспроизвести «'+track.item.title+'»')
-  })
-  fade(track)
-}
-function toggle(value){
-  playing=value && tracks.size>0
-  tracks.forEach(sync)
-  $('play').innerHTML=icon(playing?'pause':'play')
-  $('play').ariaLabel=playing?'Пауза':'Воспроизвести'
-}
-$('play').onclick=()=>tracks.size?toggle(!playing):catalog()
-function remove(key){
-  const t=tracks.get(key)
-  cancelAnimationFrame(t.frame)
-  t.player.pause()
-  t.player.removeAttribute('src')
-  t.player.load()
-  tracks.delete(key)
-  if(!tracks.size) toggle(false)
-}
-function add(key,volume=50){
-  const item=state.media.find(m=>m.id===key)
-  if(!item||tracks.has(key)) return
-  const video=item.kind==='video'
-  const resume=playing
-  if(video) for(const [id,t] of tracks) if(t.player===film) remove(id)
-  if(tracks.size>=12) return notify('В миксе уже 12 слоёв')
-  const player=video?film:new Audio()
-  player.muted=false
-  player.loop=true
-  player.volume=0
-  player.src='/api/media/'+key
-  const track={item,volume,player}
-  tracks.set(key,track)
-  if(resume&&!playing) toggle(true)
-  else sync(track)
-}
-function render(){
-  $('layers').replaceChildren()
-  for(const [key,t] of tracks){
-    const el=document.createElement('div')
-    el.innerHTML='<div class="track"><button class="sound"></button><span></span><button aria-label="Убрать слой">'+icon('close')+'</button></div><div class="level"><input type="range" min="0" max="100"><span></span></div>'
-    const mute=el.querySelector('button'), slider=el.querySelector('input')
-    el.querySelector('span').textContent=t.item.title
-    el.querySelector('button:last-child').onclick=()=>{remove(key);render()}
-    function update(){
-      mute.innerHTML=icon(t.muted?'mute':['rain','waves'].includes(key)?key:t.item.kind)
-      mute.ariaLabel=(t.muted?'Включить ':'Выключить ')+t.item.title
-      slider.value=t.muted?0:t.volume
-      slider.style.setProperty('--value',slider.value+'%')
-      el.querySelector('.level span').textContent=slider.value+'%'
-    }
-    slider.ariaLabel='Громкость '+t.item.title
-    slider.oninput=()=>{t.muted=false;t.player.muted=false;t.volume=+slider.value;fade(t);update()}
-    mute.onclick=()=>{t.muted=!t.muted;t.player.muted=false;fade(t);update()}
-    update()
-    $('layers').append(el)
-  }
-  if(!tracks.size) $('layers').append('Добавьте музыку, звуки или видео')
-}
-function openMix(mix){
-  toggle(false)
-  tracks.forEach((_,id)=>remove(id))
-  current=mix
-  $('title').textContent=mix?.title||'Новый микс'
-  mix?.layers.forEach(l=>add(l.media_id,l.volume))
-  render()
-  $('modal').close()
-}
-$('screen').onclick=async()=>{
-  if(document.fullscreenElement) return document.exitFullscreen()
-  if(film.hasAttribute('src')){
-    await film.requestFullscreen()
-  } else await document.documentElement.requestFullscreen()
-}
-document.addEventListener('fullscreenchange',()=>{
-  film.controls=document.fullscreenElement===film
-})
-film.onplay=()=>{if(film.controls&&!playing) toggle(true)}
-film.onpause=()=>{if(film.controls&&playing) toggle(false)}
-film.onvolumechange=()=>{
-  if(!film.controls) return
-  const track=Array.from(tracks.values()).find(t=>t.player===film)
-  if(track && !track.frame){
-    track.volume=Math.round(film.volume*100)
-    track.muted=film.muted
-    render()
-  }
-}
-function categories(){
-  return Object.entries(kinds).map(([v,k])=>`<option value="${v}">${k}</option>`).join('')
-}
-function catalog(){
-  const box=modal('Каталог',`<input id="search" placeholder="Название или тег"><select id="kind"><option value="">Все категории</option>${categories()}</select><div id="results"></div>`)
-  function filter(){
-    $('results').replaceChildren()
-    for(const m of state.media){
-      if(m.status!=='approved'&&!(m.owner_id===state.user.id&&m.status==='pending')) continue
-      if($('kind').value && $('kind').value!==m.kind) continue
-      if(![m.title,...m.tags].join(' ').toLowerCase().includes($('search').value.toLowerCase())) continue
-      const b=button(tracks.has(m.id)?'В миксе':'+ Добавить',()=>{add(m.id);render();$('modal').close()})
-      b.disabled=tracks.has(m.id)
-      $('results').append(row(m.title,[kinds[m.kind],...m.tags,m.status==='pending'?'На проверке':''].filter(Boolean).join(' · '),b))
-    }
-    if(!$('results').children.length) $('results').append('Ничего не найдено')
-  }
-  $('search').oninput=$('kind').onchange=filter
-  filter()
-  box.append(button('Загрузить файл',upload,'outline'))
-}
-$('add').onclick=async()=>{await refresh();catalog()}
-function upload(){
-  if(!state.user.id) return login(upload)
-  modal('Загрузить файл',`<form><input name="title" placeholder="Название" required maxlength="80"><select name="kind">${categories()}</select><input name="tags" placeholder="Теги через запятую"><input id="file" type="file" required accept=".mp3,.ogg,.wav,.mp4,.webm"><small>MP3, OGG, WAV, MP4 или WebM до 100 МБ. Файл отправится на проверку.</small><button class="primary">Загрузить и добавить</button></form>`)
-  bind(async data=>{
-    const key=await api('media?'+new URLSearchParams(data),$('file').files[0])
-    await refresh()
-    add(key);render();$('modal').close()
-    notify('Файл отправлен на проверку')
-  })
-}
 function bind(action){
   const form=document.querySelector('form')
   form.onsubmit=async e=>{
@@ -224,13 +89,15 @@ function login(next){
     await api('auth/'+b.value,data)
     await refresh()
     $('modal').close()
-    next?.()
+    if(next) next()
+    else location.reload()
   })
 }
 $('account').onclick=async()=>{
   await refresh()
   if(!state.user.id) return login()
   const box=modal(state.user.name)
+  box.append(link('Мой профиль','/authors/'+state.user.id))
   for(const m of state.media.filter(m=>m.owner_id===state.user.id)) box.append(row(m.title,statuses[m.status]))
   for(const u of state.users.filter(u=>u.role!=='superuser')){
     const admin=u.role==='admin'
@@ -241,35 +108,6 @@ $('account').onclick=async()=>{
   }
   box.append(button('Выйти',async()=>{await api('logout',{});location.reload()},'outline'))
 }
-function save(){
-  if(!state.user.id) return login(save)
-  if(!tracks.size) return catalog()
-  const own=current?.owner_id===state.user.id
-  modal(own?'Изменить плейлист':'Сохранить плейлист','<form><input id="name" name="title" required maxlength="80" placeholder="Название"><label><input id="public" type="checkbox" name="public"> Публичный плейлист</label><small>Плейлист станет доступен после проверки. Одобренные файлы попадут в общий каталог.</small><button class="primary">Отправить на проверку</button></form>')
-  $('name').value=$('title').textContent
-  $('public').checked=own&&current.public
-  bind(async data=>{
-    const layers=Array.from(tracks,([media_id,t])=>({media_id,volume:t.muted?0:t.volume}))
-    const id=await api('playlists',{title:data.title,public:!!data.public,layers,...(own?{id:current.id,revision:current.revision}:{})})
-    await refresh()
-    current=state.playlists.find(p=>p.id===id)
-    $('title').textContent=current.title
-    $('modal').close()
-    notify('Плейлист отправлен на проверку')
-  })
-}
-$('save').onclick=save
-$('library').onclick=async()=>{
-  await refresh()
-  const box=modal('Плейлисты')
-  box.append(button('+ Новый микс',()=>openMix(null),'outline'))
-  for(const p of state.playlists){
-    const own=p.owner_id===state.user.id
-    if(!own&&(!p.public||p.status!=='approved')) continue
-    const action=button(p.status==='approved'?'Открыть':'Исправить',()=>openMix(p))
-    box.append(row(p.title,(own?'Мой · ':'')+(p.public?'Публичный':'Приватный')+' · '+statuses[p.status],action))
-  }
-}
 $('review').onclick=async()=>{
   await refresh()
   const box=modal('На проверке')
@@ -279,13 +117,68 @@ $('review').onclick=async()=>{
         await api('review/'+resource+'/'+m.id+'?status='+status+'&revision='+(m.revision||0),{})
         $('review').click()
       }
-      const preview=button('Проверить',()=>openMix(m.layers?m:{title:m.title,layers:[{media_id:m.id,volume:60}]}))
+      const preview=link('Проверить',m.layers?'/playlists/'+m.id:'/create?preview='+m.id)
       box.append(row(m.title,kinds[m.kind]||'Плейлист',preview,button('Одобрить',()=>decide('approved'),'outline'),button('Отклонить',()=>decide('rejected'))))
     }
   }
   if(!box.children.length) box.append('Все материалы проверены')
 }
-refresh().then(()=>{
-  add('piano',45);add('rain',65);add('waves',30)
-  toggle(false);render()
-})
+
+function element(tag,style='',label=''){
+  const node=document.createElement(tag)
+  node.className=style
+  node.textContent=label
+  return node
+}
+function link(label,path,style=''){
+  const node=element('a',style,label)
+  node.href=path
+  return node
+}
+function published(p){
+  return p.public && p.status==='approved'
+}
+function authorLink(p){
+  const a=link(p.author,'/authors/'+p.owner_id,'author')
+  a.prepend(element('span','avatar',p.author[0].toUpperCase()))
+  return a
+}
+function mediaFor(p){
+  return p.layers.map(l=>state.media.find(m=>m.id===l.media_id)).filter(Boolean)
+}
+function artwork(p){
+  const ids=p?.layers.map(l=>l.media_id)
+  if(ids?.includes('0')) return '/static/media/0.jpg'
+  if(ids?.includes('1')) return '/static/media/1.jpg'
+  const themes=['forest','sea','city','lake']
+  const chosen=themes.includes(p?.id)?p.id:themes[parseInt(p?.id?.slice(-2),16)%4]||'lake'
+  return '/static/media/'+chosen+'.svg'
+}
+function favoriteButton(p,after){
+  const b=button('',async()=>{
+    if(!state.user.id) return login(()=>b.click())
+    b.disabled=true
+    try{
+      await api('favorites/'+p.id+'?enabled='+!p.favorite,{})
+      p.favorite=!p.favorite
+      const fresh=state.playlists.find(item=>item.id===p.id)
+      if(fresh) fresh.favorite=p.favorite
+      for(const other of document.querySelectorAll('.heart')){
+        if(other.dataset.playlist===p.id) update(other)
+      }
+      after?.()
+    }finally{b.disabled=false}
+  },'heart')
+  b.dataset.playlist=p.id
+  function update(b){
+    b.innerHTML=icon('heart')
+    b.setAttribute('aria-pressed',String(!!p.favorite))
+    b.title=p.favorite?'Убрать из избранного':'В избранное'
+    b.ariaLabel=b.title
+  }
+  update(b)
+  return b
+}
+for(const a of document.querySelectorAll('nav a,.create')){
+  if(a.pathname===location.pathname) a.setAttribute('aria-current','page')
+}

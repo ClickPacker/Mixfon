@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#4184a9"/><stop offset="1" stop-color="#f8e9ba"/></linearGradient>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#5abbbd"/><stop offset="1" stop-color="#103956"/></linearGradient>
+<pattern id="ripples" width="157" height="29" patternUnits="userSpaceOnUse"><path d="M5 8h42m9 12h74m6-17h11" stroke="#fff9cd" opacity=".27" stroke-width="2"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h800v260H0z"/>
+<circle cx="280" cy="168" r="60" fill="#fff5c9"/>
+<path fill="#fff" opacity=".37" d="M0 90q40-5 60 6 62-55 114 4 58-2 86 13H0M800 75q-75-3-122 17-64-6-94 15h216"/>
+<path fill="#638e98" d="M0 195l82 5 35 17 158 39H0M800 139l-61 8-63 40-51 8-79 32-132 29h386"/>
+<path fill="#355b6e" d="M800 186l-89 14-50 38-79 17h218"/>
+<path fill="url(#sea)" d="M0 250h800v200H0z"/><path fill="url(#ripples)" d="M0 250h800v200H0z"/>
+<path fill="#fff2bb" opacity=".68" d="M226 256h117l-58 10 54 7-103 6 58 6-84 6 132 10-103 7 72 8-55 7 81 14-129 1 77-11-95-13 67-10-60-8 71-15-51-6 55-13z"/>
+<path fill="#fff3db" d="M491 167l-58 104h58zm6 23v81h38z"/><path fill="#20354b" d="M423 276h120l-17 13h-87z"/>
+<path d="M349 100q15-1 22 10 4-13 19-17m-3 32q11 0 16 6 7-10 14-10" stroke="#243754" stroke-width="3" fill="none"/>
+</svg>

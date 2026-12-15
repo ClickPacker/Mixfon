@@ -58,3 +58,37 @@ def initialize():
             q("""INSERT INTO media VALUES (?, NULL, ?, ?, ?, 'audio/wav', 'approved')
                  ON CONFLICT DO NOTHING""", key, title, kind, key + ".wav")
             q("INSERT INTO media_tags VALUES (?, ?) ON CONFLICT DO NOTHING", key, tag)
+
+
+def seed_collection():
+    """Publish the built-in collection under a non-login editorial profile."""
+    with database() as q:
+        q("""INSERT INTO users (id,name,password_hash) VALUES ('editor','MixFon','!')
+             ON CONFLICT DO NOTHING""")
+        for key, title, kind, tag in [
+            ("0", "Янтарный закат", "video", "горы"),
+            ("1", "Лунная ночь", "video", "ночь"),
+            ("fire", "Костёр", "sound", "огонь"),
+            ("city", "Город", "sound", "город"),
+            ("track0", "Тёплый ветер", "music", "вечер"),
+            ("track1", "Лунный свет", "music", "ночь"),
+            ("track2", "На волнах", "music", "море"),
+            ("track3", "После дождя", "music", "дождь"),
+            ("track4", "Новый день", "music", "утро"),
+        ]:
+            ext, mime = ("webm", "video/webm") if kind == "video" else ("wav", "audio/wav")
+            q("""INSERT INTO media VALUES (?, NULL, ?, ?, ?, ?, 'approved')
+                 ON CONFLICT DO NOTHING""", key, title, kind, f"media/{key}.{ext}", mime)
+            q("INSERT INTO media_tags VALUES (?, ?) ON CONFLICT DO NOTHING", key, tag)
+        for key, title, layers in [
+            ("sunset", "Янтарный закат", [("0", 0), ("track0", 65), ("fire", 40), ("wind", 20)]),
+            ("moon", "Лунная ночь", [("1", 0), ("track1", 55), ("waves", 40)]),
+            ("forest", "Дождь в лесу", [("track3", 42), ("rain", 65), ("wind", 32)]),
+            ("city", "Город просыпается", [("track4", 45), ("city", 35), ("rain", 22)]),
+            ("sea", "Морской бриз", [("track2", 55), ("waves", 60), ("wind", 15)]),
+            ("lake", "Вечер у озера", [("piano", 45), ("rain", 65), ("waves", 30)]),
+        ]:
+            if q("""INSERT INTO playlists (id,owner_id,title,public,status)
+                    VALUES (?,'editor',?,TRUE,'approved') ON CONFLICT DO NOTHING RETURNING id""", key, title):
+                for i, (media_id, volume) in enumerate(layers):
+                    q("INSERT INTO layers VALUES (?,?,?,?)", key, media_id, i, volume)

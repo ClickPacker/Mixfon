@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 800 450">
+<defs>
+<linearGradient id="mist" x2="0" y2="1"><stop stop-color="#69999e"/><stop offset=".55" stop-color="#e0e7ce"/><stop offset="1" stop-color="#478482"/></linearGradient>
+<path id="pine" d="M0 0l-11 38 6-3-14 32 10-3-19 35 15-6-24 39 15-6-23 42 40-9v24h10v-24l40 9-23-42 15 6-24-39 15 6-19-35 10 3L5 35l6 3z"/>
+<g id="trees"><use xlink:href="#pine"/><use xlink:href="#pine" transform="translate(36 57) scale(.7)"/><use xlink:href="#pine" transform="translate(74 28) scale(.9)"/><use xlink:href="#pine" transform="translate(113 -12) scale(1.2)"/><use xlink:href="#pine" transform="translate(161 18)"/></g>
+<pattern id="rain" width="71" height="131" patternUnits="userSpaceOnUse"><path d="M8 3L2 28m55 2-4 18M38 81l-8 30m-7-65-6 28" stroke="#efffff" opacity=".18" stroke-width="2"/></pattern>
+</defs>
+<path fill="url(#mist)" d="M0 0h800v450H0z"/>
+<path fill="#628c89" opacity=".62" d="M0 90l105 48 53-18 134 76 39-12 104 42 166-119 68 18L800 62v242H0z"/>
+<path fill="#548181" d="M0 124Q225 264 441 249L800 91v229H0z"/>
+<g fill="#356565"><use xlink:href="#trees" x="35" y="146"/><use xlink:href="#trees" x="199" y="192"/><use xlink:href="#trees" x="370" y="222"/><use xlink:href="#trees" x="536" y="160"/><use xlink:href="#trees" x="675" y="112"/></g>
+<path fill="#7fa7a1" opacity=".6" d="M0 305q201-61 412-11t388-76v232H0z"/>
+<g fill="#1c454b"><use xlink:href="#trees" transform="translate(0 154) scale(1.5)"/><use xlink:href="#trees" x="233" y="298"/><use xlink:href="#trees" x="397" y="315"/><use xlink:href="#trees" transform="translate(554 187) scale(1.6)"/></g>
+<g fill="#102c34"><use xlink:href="#trees" transform="translate(-55 -60) scale(3.2)"/><use xlink:href="#trees" transform="translate(653 97) scale(2.4)"/><path d="M0 306Q400 501 800 325v125H0z"/></g>
+<path fill="url(#rain)" d="M0 0h800v450H0z"/>
+</svg>

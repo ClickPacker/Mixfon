@@ -13,8 +13,8 @@ import database
 class Client:
     cookie = b""
 
-    def call(self, path, body=None, expected=200):
-        path, _, query = ("/api/" + path).partition("?")
+    def call(self, path, body=None, expected=200, page=False):
+        path, _, query = (path if page else "/api/" + path).partition("?")
         headers = [(b"cookie", self.cookie)]
         if not isinstance(body, bytes):
             headers.append((b"content-type", b"application/json"))
@@ -43,7 +43,9 @@ class Client:
         for key, value in events[0]["headers"]:
             if key == b"set-cookie":
                 self.cookie = value.split(b";")[0]
-        if data.startswith(b"RIFF"):
+        if page:
+            return data.decode()
+        if data.startswith((b"RIFF", bytes.fromhex("1a45dfa3"))):
             return data
         return json.loads(data)
 
@@ -122,3 +124,44 @@ class MixTest(unittest.TestCase):
         layers[2]["media_id"] = "piano"
         self.owner.call("playlists", mix)
         self.assertEqual(self.owner.call("state")["playlists"][0]["layers"], layers)
+
+    def test_multi_page_collection(self):
+        database.seed_collection()
+        database.seed_collection()
+        for path, marker in [("/", "featured"), ("/library", "profile"),
+                             ("/authors/editor", "author-name"), ("/playlists/sunset", "stage"),
+                             ("/create", "master")]:
+            html = self.guest.call(path, page=True)
+            self.assertIn(f'id="{marker}"', html)
+            self.assertNotIn("{{", html)
+        items = self.guest.call("state")["playlists"]
+        self.assertEqual(len(items), 6)
+        self.assertTrue(all(p["author"] == "MixFon" and p["layers"] for p in items))
+        self.assertGreater(len(self.guest.call("media/0")), 1000)
+        self.assertGreater(len(self.guest.call("media/track0")), 1000)
+
+    def test_social_visibility(self):
+        other = Client()
+        other.auth("listener")
+        mix = dict(title="Night", public=True, layers=[dict(media_id="rain", volume=55)])
+        pid = self.owner.call("playlists", mix)
+        mark = f"favorites/{pid}?enabled=true"
+        self.guest.call(mark, {}, 401)
+        other.call(mark, {}, 404)
+        self.staff.call(f"review/playlists/{pid}?revision=1&status=approved", {})
+        other.call(mark, {})
+        other.call(mark, {})
+        public = other.call("state")["playlists"][0]
+        self.assertEqual(public["author"], "алиса")
+        self.assertTrue(public["favorite"])
+        self.assertFalse(self.owner.call("state")["playlists"][0]["favorite"])
+        other.call(mark.replace("true", "false"), {})
+        self.assertFalse(other.call("state")["playlists"][0]["favorite"])
+        other.call(mark, {})
+        copy = other.call("playlists", dict(mix, public=False))
+        self.assertNotEqual(copy, pid)
+        self.assertEqual(len(self.owner.call("state")["playlists"]), 1)
+        self.owner.call("playlists", dict(mix, public=False, id=pid, revision=1))
+        self.staff.call(f"review/playlists/{pid}?revision=2&status=approved", {})
+        self.assertEqual([p["id"] for p in other.call("state")["playlists"]], [copy])
+        other.call(mark, {}, 404)

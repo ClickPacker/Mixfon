@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+<defs>
+<linearGradient id="g" x2="0" y2="1"><stop stop-color="#343960"/><stop offset=".36" stop-color="#c385a4"/><stop offset=".6" stop-color="#ffbe92"/><stop offset="1" stop-color="#443663"/></linearGradient>
+<g id="hills"><path fill="#b86d85" d="M0 108l73 45 45-17 65 35 40-3 117 63 42-7 58 21 54-45 26 6 115-78 45 19 120-74v193H0z"/><path fill="#76517b" d="M0 114l102 61 47 5 111 53 130 23 98-5 99-37 33 4 132-77 48 2v122H0z"/><path fill="#393458" d="M0 162l45 9 108 55 96 10 86 29H0zm800-3-72 49-93 17-114 40h279z"/></g>
+<pattern id="r" width="142" height="24" patternUnits="userSpaceOnUse"><path d="M12 12h62m11-8h14m-44 17h78" stroke="#ffe0cc" stroke-width="2" opacity=".25"/></pattern>
+</defs>
+<path fill="url(#g)" d="M0 0h800v450H0z"/>
+<circle cx="435" cy="212" r="45" fill="#ffe0ad"/>
+<use href="#hills"/><use href="#hills" transform="translate(0 530) scale(1 -1)" opacity=".68"/>
+<path fill="url(#r)" d="M0 265h800v185H0z"/>
+<path fill="#fff6cc" opacity=".62" d="M409 267h66l-49 10 46 8-74 8 52 7-84 8 125 9-91 8 67 15-81 11 44-15-71-15 58-8-65-8 59-15-44-11 57-9z"/>
+<path fill="#1a1b37" d="M0 240l148 61 99 7 82 20-142 12L0 333zm800 27-133 41-96 25 229 22zM0 357q200 84 411 56t389-57v94H0z"/>
+</svg>

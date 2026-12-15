@@ -48,3 +48,10 @@ CREATE TABLE IF NOT EXISTS layers (
 
 CREATE INDEX IF NOT EXISTS playlists_owner ON playlists(owner_id);
 CREATE INDEX IF NOT EXISTS media_owner ON media(owner_id);
+
+CREATE TABLE IF NOT EXISTS favorites (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    playlist_id TEXT NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id, playlist_id)
+);
+CREATE INDEX IF NOT EXISTS favorites_playlist ON favorites(playlist_id);
