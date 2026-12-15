@@ -1,0 +1,9 @@
+# Use the latest web sources with the previously built MixFon images.
+services:
+  web:
+    volumes:
+      - ./app.py:/app/app.py:ro
+      - ./database.py:/app/database.py:ro
+      - ./demo.py:/app/demo.py:ro
+      - ./schema.sql:/app/schema.sql:ro
+      - ./static:/app/static:ro
