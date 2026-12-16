@@ -1,13 +1,46 @@
 let current, playing=false
 const tracks=new Map()
 const film=$('film')
+const transport={position:0,startedAt:0,timer:null}
+function elapsed(){
+  return transport.position+(playing?(performance.now()-transport.startedAt)/1000:0)
+}
+function setTransport(seconds){
+  clearTimeout(transport.timer)
+  transport.position=Math.max(0,seconds)
+  transport.startedAt=performance.now()
+}
+function align(track,seconds=elapsed()){
+  const player=track.player
+  if(!Number.isFinite(player.duration)||!player.duration||player.readyState<1) return
+  const target=seconds%player.duration
+  if(Math.abs(player.currentTime-target)>0.05) player.currentTime=target
+}
+function alignAll(){
+  tracks.forEach(track=>align(track))
+}
+function headroom(){
+  const active=Array.from(tracks.values()).filter(t=>!t.muted&&t.volume>0).length
+  return 1/Math.sqrt(Math.max(1,active))
+}
+function targetVolume(track){
+  if(!playing||track.muted) return 0
+  return Math.min(1,track.volume*Number($('master').value)/10000*headroom())
+}
+function applyGains(){
+  tracks.forEach(fade)
+}
 function fade(track){
   cancelAnimationFrame(track.frame)
-  const start=performance.now(), from=track.player.volume
-  const to=playing&&!track.muted?track.volume*Number($('master').value)/10000:0
+  const start=performance.now(), from=track.player.volume, to=targetVolume(track)
+  if(Math.abs(to-from)<0.001){
+    track.player.volume=to
+    if(!playing) track.player.pause()
+    return
+  }
   function step(now){
-    const t=Math.min(1,(now-start)/250)
-    track.player.volume=Math.min(1,Math.max(0,from+(to-from)*t))
+    const t=Math.min(1,(now-start)/500), k=t*t*(3-2*t)
+    track.player.volume=Math.min(1,Math.max(0,from+(to-from)*k))
     if(t<1) track.frame=requestAnimationFrame(step)
     else {
       track.frame=null
@@ -23,8 +56,29 @@ function sync(track){
   fade(track)
 }
 function toggle(value){
-  playing=value && tracks.size>0
-  tracks.forEach(sync)
+  const next=value && tracks.size>0
+  if(next===playing){
+    applyGains()
+    return
+  }
+  if(playing){
+    transport.position=elapsed()
+    transport.startedAt=performance.now()
+    const pauseAt=transport.position
+    clearTimeout(transport.timer)
+    transport.timer=setTimeout(()=>{
+      if(playing) return
+      transport.position=pauseAt+0.5
+      if(current) progress()
+    },500)
+  }
+  playing=next
+  transport.startedAt=performance.now()
+  if(playing){
+    clearTimeout(transport.timer)
+    alignAll()
+    tracks.forEach(sync)
+  } else applyGains()
   $('status').textContent=playing?'Воспроизведение':tracks.size?'На паузе':'Добавьте дорожку'
   $('play').innerHTML=icon(playing?'pause':'play')
   $('play').ariaLabel=playing?'Пауза':'Воспроизвести'
@@ -40,7 +94,10 @@ function remove(key){
   t.player.removeAttribute('src')
   t.player.load()
   tracks.delete(key)
-  if(!tracks.size) toggle(false)
+  if(!tracks.size){
+    toggle(false)
+    setTransport(0)
+  } else applyGains()
 }
 function add(key,volume=50){
   const item=state.media.find(m=>m.id===key)
@@ -60,8 +117,16 @@ function add(key,volume=50){
   player.src='/api/media/'+key
   const track={item,volume,player}
   tracks.set(key,track)
+  player.addEventListener('loadedmetadata',()=>{
+    align(track)
+    if(playing) sync(track)
+  },{once:true})
   if(resume&&!playing) toggle(true)
-  else sync(track)
+  else {
+    align(track)
+    sync(track)
+  }
+  applyGains()
 }
 function render(){
   updateTransport()
@@ -85,11 +150,11 @@ function render(){
       el.querySelector('.level span').textContent=slider.value+'%'
     }
     slider.ariaLabel='Громкость '+t.item.title
-    slider.oninput=()=>{t.muted=false;t.volume=+slider.value;fade(t);update();updateActions()}
+    slider.oninput=()=>{t.muted=false;t.volume=+slider.value;applyGains();update();updateActions()}
     mute.onclick=()=>{
       t.muted=t.volume>0&&!t.muted
       if(!t.volume) t.volume=50
-      fade(t)
+      applyGains()
       update()
       updateActions()
     }
@@ -303,10 +368,11 @@ function clock(seconds){
 function progress(){
   const player=lead()
   const total=Number.isFinite(player?.duration)?player.duration:0
-  $('elapsed').textContent=clock(player?.currentTime||0)
+  const position=total?elapsed()%total:0
+  $('elapsed').textContent=clock(player?position:0)
   $('duration').textContent=clock(total)
   $('progress').disabled=!total
-  $('progress').value=total?1000*player.currentTime/total:0
+  $('progress').value=total?1000*position/total:0
   paintRange($('progress'))
 }
 function updateTransport(){
@@ -325,14 +391,14 @@ function updateTransport(){
   const image=artwork({id:current?.id,layers:mixLayers()})
   $('stage').style.backgroundImage=$('art').style.backgroundImage='url('+image+')'
   $('status').textContent=playing?'Воспроизведение':tracks.size?'Готово к запуску':'Добавьте дорожку'
-  for(const t of tracks.values()) t.player.ontimeupdate=t.player.onloadedmetadata=progress
+  for(const t of tracks.values()) t.player.ontimeupdate=progress
   progress()
 }
 $('progress').oninput=()=>{
-  const seconds=lead().duration*$('progress').value/1000
-  for(const {player} of tracks.values()){
-    if(Number.isFinite(player.duration)&&player.duration) player.currentTime=seconds%player.duration
-  }
+  const total=lead().duration
+  if(!Number.isFinite(total)||!total) return
+  setTransport(total*$('progress').value/1000)
+  alignAll()
   progress()
 }
 function paintRange(input){
@@ -347,7 +413,7 @@ function updateMaster(){
   $('master-mute').title=$('master-mute').ariaLabel=value?'Выключить звук':'Включить звук'
   paintRange($('master'))
 }
-$('master').oninput=()=>{updateMaster();tracks.forEach(fade)}
+$('master').oninput=()=>{updateMaster();applyGains()}
 $('master-mute').onclick=()=>{
   $('master').value=Number($('master').value)?0:lastVolume
   $('master').oninput()
