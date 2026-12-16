@@ -1,7 +1,15 @@
 <section id="player" hidden>
   <div class="section-title">
-    <div><h1 id="title"></h1><div id="byline"></div></div>
-    <div class="bar"><div id="bookmark"></div><button id="save" class="outline" data-icon="save">Сохранить</button></div>
+    <div class="mix-heading"><h1 id="title"></h1><div id="byline"></div></div>
+    <div class="bar mix-actions">
+      <div id="bookmark"></div>
+      <button id="save" class="primary" aria-haspopup="dialog"></button>
+    </div>
+  </div>
+  <div id="saved-message" role="status" hidden>
+    <span data-icon="check">Плейлист сохранён и отправлен на проверку</span>
+    <a href="/library">Мои плейлисты →</a>
+    <button id="dismiss" data-icon="close" aria-label="Закрыть сообщение"></button>
   </div>
   <div class="workspace">
     <section class="stage" id="stage">
@@ -10,13 +18,17 @@
       <div class="overlay">
         <div><small>Визуальный фон</small><strong id="visual"></strong></div>
         <button id="stage-play" data-icon="play" aria-label="Воспроизвести"></button>
-        <button id="replace" data-icon="video" aria-label="Выбрать видео" title="Выбрать видео"></button>
+        <button id="replace" data-icon="video" aria-label="Выбрать видео" title="Выбрать видео"><span>Сменить фон</span></button>
         <button id="screen" data-icon="expand" aria-label="На весь экран"></button>
       </div>
     </section>
     <aside class="mixer">
-      <div class="bar"><h2>Дорожки</h2><button id="add" data-icon="plus">Добавить</button></div>
+      <div class="bar"><h2>Дорожки <span id="track-count"></span></h2><button id="add" data-icon="plus">Добавить</button></div>
       <div id="layers"></div>
+      <div id="changes" hidden>
+        <small>Не сохранено</small>
+        <button id="reset" data-icon="reload">Сбросить</button>
+      </div>
     </aside>
     <section class="transport">
       <div class="now"><div id="art"></div><div><strong id="track-title"></strong><small id="status"></small></div></div>
@@ -28,7 +40,7 @@
         </div>
         <div class="level"><small id="elapsed">0:00</small><input type="range" id="progress" min="0" max="1000" value="0" aria-label="Позиция в цикле"><small id="duration">0:00</small></div>
       </div>
-      <label class="volume" data-icon="volume"><input id="master" type="range" min="0" max="100" value="80" aria-label="Общая громкость"></label>
+      <div class="volume"><button id="master-mute" aria-label="Выключить звук"></button><input id="master" type="range" min="0" max="100" value="80" aria-label="Общая громкость"><span id="master-value"></span></div>
     </section>
   </div>
 </section>

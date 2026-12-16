@@ -62,6 +62,7 @@ function add(key,volume=50){
 }
 function render(){
   updateTransport()
+  updateActions()
   $('layers').replaceChildren()
   let tracksIndex=0
   for(const [key,t] of tracks){
@@ -69,26 +70,41 @@ function render(){
     el.innerHTML='<div class="track"><button class="sound"></button><span></span><button aria-label="Убрать слой">'+icon('close')+'</button></div><div class="level"><input type="range" min="0" max="100"><span></span></div>'
     const mute=el.querySelector('button'), slider=el.querySelector('input')
     el.querySelector('span').textContent=t.item.title
+    el.querySelector('button:last-child').title='Убрать «'+t.item.title+'»'
     el.querySelector('button:last-child').onclick=()=>{remove(key);render()}
     function update(){
-      mute.innerHTML=icon(t.muted?'mute':['rain','waves'].includes(key)?key:t.item.kind)
-      mute.ariaLabel=(t.muted?'Включить ':'Выключить ')+t.item.title
-      slider.value=t.muted?0:t.volume
-      slider.style.setProperty('--value',slider.value+'%')
+      const silent=t.muted||!t.volume
+      mute.innerHTML=icon(silent?'mute':['rain','waves'].includes(key)?key:t.item.kind)
+      mute.title=mute.ariaLabel=(silent?'Включить ':'Выключить ')+t.item.title
+      mute.setAttribute('aria-pressed',String(!silent))
+      slider.value=silent?0:t.volume
+      paintRange(slider)
       el.querySelector('.level span').textContent=slider.value+'%'
     }
     slider.ariaLabel='Громкость '+t.item.title
-    slider.oninput=()=>{t.muted=false;t.player.muted=false;t.volume=+slider.value;fade(t);update()}
-    mute.onclick=()=>{t.muted=!t.muted;t.player.muted=false;fade(t);update()}
+    slider.oninput=()=>{t.muted=false;t.volume=+slider.value;fade(t);update();updateActions()}
+    mute.onclick=()=>{
+      t.muted=t.volume>0&&!t.muted
+      if(!t.volume) t.volume=50
+      fade(t)
+      update()
+      updateActions()
+    }
     update()
     el.style.setProperty('--tone',['#ffa087','#9bcde8','#f1c276','#afabfa','#87dbb2'][tracksIndex++%5])
     $('layers').append(el)
   }
-  if(!tracks.size) $('layers').append('Добавьте музыку, звуки или видео')
+  if(!tracks.size){
+    const empty=element('div','empty-tracks')
+    empty.append(element('strong','','С чего начнём?'),element('small','','Выберите музыку, звуки или видео.'),
+      button('Открыть каталог',()=>$('add').click(),'outline'))
+    $('layers').append(empty)
+  }
 }
 function openMix(mix){
   toggle(false)
   tracks.forEach((_,id)=>remove(id))
+  $('saved-message').hidden=true
   current=mix
   heading()
   mix?.layers.forEach(l=>add(l.media_id,l.volume))
@@ -137,24 +153,126 @@ function upload(){
     notify('Файл отправлен на проверку')
   })
 }
+function mixLayers(){
+  return Array.from(tracks,([media_id,t])=>({media_id,volume:t.muted?0:t.volume}))
+}
+function ownMix(){
+  return !!current?.id&&current.owner_id===state.user.id
+}
+function changed(){
+  const initial=current?.layers||[]
+  return initial.length!==tracks.size||mixLayers().some((l,i)=>
+    l.media_id!==initial[i].media_id||l.volume!==initial[i].volume)
+}
+function saveAction(){
+  if(ownMix()) return changed()?['save','Сохранить изменения']:['edit','Изменить плейлист']
+  return current?.author?['copy','Сохранить копию']:['save','Сохранить плейлист']
+}
+function updateActions(){
+  const dirty=changed()
+  $('changes').hidden=!dirty
+  $('reset').title=current?'Восстановить исходные дорожки и громкость':'Убрать все дорожки'
+  if(dirty) $('saved-message').hidden=true
+  $('track-count').textContent=tracks.size
+  const [symbol,label]=saveAction()
+  const b=$('save')
+  if(b.dataset.label!==label){
+    b.dataset.label=label
+    b.innerHTML=icon(symbol)
+    b.append(label)
+  }
+  b.disabled=!tracks.size
+  b.title=!tracks.size?'Добавьте хотя бы одну дорожку':!state.user.id?'Чтобы сохранить плейлист, войдите в аккаунт':label
+}
+$('dismiss').onclick=()=>$('saved-message').hidden=true
+$('reset').onclick=()=>{
+  const resume=playing
+  openMix(current)
+  if(resume&&tracks.size) toggle(true)
+}
 function save(){
+  if(!tracks.size) return
   if(!state.user.id) return login('save')
-  if(!tracks.size) return catalog()
-  const own=current?.owner_id===state.user.id
-  modal(own?'Изменить плейлист':'Сохранить плейлист','<form><input id="name" name="title" required maxlength="80" placeholder="Название"><label><input id="public" type="checkbox" name="public"> Публичный плейлист</label><small>Плейлист станет доступен после проверки. Одобренные файлы попадут в общий каталог.</small><button class="primary">Отправить на проверку</button></form>')
-  $('name').value=$('title').textContent
-  $('public').checked=own&&current.public
-  bind(async data=>{
-    const layers=Array.from(tracks,([media_id,t])=>({media_id,volume:t.muted?0:t.volume}))
-    const id=await api('playlists',{title:data.title,public:!!data.public,layers,...(own?{id:current.id,revision:current.revision}:{})})
-    await refresh()
-    current=state.playlists.find(p=>p.id===id)
-    history.replaceState(null,'','/playlists/'+id)
-    heading()
-    updateTransport()
-    $('modal').close()
-    notify('Плейлист отправлен на проверку')
-  })
+  const own=ownMix()
+  const copy=!own&&!!current?.author
+  const action=own?'Сохранить изменения':saveAction()[1]
+  const box=modal(saveAction()[1],`
+    <form id="save-form">
+      <label>Название плейлиста
+        <input id="mix-name" name="title" required maxlength="80" placeholder="Например, дождливый вечер">
+      </label>
+      <fieldset>
+        <legend>Кто сможет слушать</legend>
+        <label><input type="radio" name="visibility" value="private" checked>${icon('lock')}Только я</label>
+        <label><input type="radio" name="visibility" value="public">${icon('world')}Все</label>
+      </fieldset>
+      <small id="save-note"></small>
+      <div class="bar">
+        <button id="cancel-save" type="button">Отмена</button>
+        <button id="confirm-save" class="primary"></button>
+      </div>
+    </form>`)
+  const name=$('mix-name')
+  name.value=current?.title||''
+  const form=$('save-form')
+  const visibility=form.elements.visibility
+  visibility.value=own&&current.public?'public':'private'
+  const confirm=$('confirm-save')
+  confirm.textContent=action
+  $('cancel-save').onclick=()=>$('modal').close()
+  function validate(){
+    const same=own&&!changed()&&name.value.trim()===current.title&&
+      (visibility.value==='public')===!!current.public
+    confirm.disabled=same||!name.value.trim()
+    const info=[]
+    if(copy) info.push('Копия появится в «Моих плейлистах». Оригинал останется у автора.')
+    if(same) info.push('Измените название или доступ, чтобы сохранить.')
+    else if(own&&current.public&&current.status==='approved'){
+      info.push(visibility.value==='public'
+        ?'Плейлист исчезнет из обзора до повторной проверки.'
+        :'Плейлист исчезнет из обзора. После проверки он будет доступен только вам.')
+    }else info.push('После сохранения плейлист отправится на проверку.')
+    if([...tracks.values()].some(t=>t.item.status==='pending')){
+      info.push('Одобренные файлы попадут в общий каталог при любом выборе доступа.')
+    }
+    $('save-note').textContent=info.join(' ')
+  }
+  form.oninput=validate
+  validate()
+  name.focus()
+  name.select()
+  form.onsubmit=async event=>{
+    event.preventDefault()
+    if(confirm.disabled) return
+    const payload={title:name.value.trim(),public:visibility.value==='public',layers:mixLayers()}
+    if(own) Object.assign(payload,{id:current.id,revision:current.revision})
+    confirm.textContent='Сохранение…'
+    confirm.disabled=true
+    const dialog=$('modal')
+    dialog.oncancel=e=>e.preventDefault()
+    $('close').disabled=$('cancel-save').disabled=name.disabled=true
+    box.querySelector('fieldset').disabled=true
+    try{
+      const id=await api('playlists',payload)
+      current={...payload,id,owner_id:state.user.id,author:state.user.name,status:'pending',
+        revision:own?payload.revision+1:1}
+      state.playlists=[current,...state.playlists.filter(p=>p.id!==id)]
+      history.replaceState(null,'','/playlists/'+id)
+      heading()
+      updateTransport()
+      updateActions()
+      dialog.close()
+      $('saved-message').hidden=false
+    }catch(error){
+      notify(error.message)
+    }finally{
+      dialog.oncancel=null
+      $('close').disabled=$('cancel-save').disabled=name.disabled=false
+      box.querySelector('fieldset').disabled=false
+      confirm.textContent=action
+      validate()
+    }
+  }
 }
 $('save').onclick=save
 
@@ -163,12 +281,12 @@ function heading(){
   document.title=$('title').textContent+' · MixFon'
   $('byline').replaceChildren()
   $('bookmark').replaceChildren()
-  const own=current?.owner_id===state.user.id
+  const own=ownMix()
   if(current?.author) $('byline').append(authorLink(current))
   if(own) $('byline').append(element('small','',[statuses[current.status],current.reason].filter(Boolean).join(' · ')))
   if(current&&published(current)) $('bookmark').append(favoriteButton(current))
-  $('save').innerHTML=icon('save')
-  $('save').append(current?.author&&!own?'Сохранить копию':'Сохранить')
+  if(own) $('byline').append(element('small','',current.public?'Публичный':'Приватный'))
+  if(!current) $('byline').append(element('small','','Добавьте дорожки и настройте их громкость'))
   const allowSwitch=current&&published(current)&&state.playlists.filter(published).length>1
   $('prev').hidden=$('next').hidden=!allowSwitch
 }
@@ -186,8 +304,10 @@ function progress(){
   $('duration').textContent=clock(total)
   $('progress').disabled=!total
   $('progress').value=total?1000*player.currentTime/total:0
+  paintRange($('progress'))
 }
 function updateTransport(){
+  updateMaster()
   const music=Array.from(tracks.values()).find(t=>t.item.kind==='music')
   const video=Array.from(tracks.values()).find(t=>t.item.kind==='video')
   $('scene').hidden=!!video||current?.id!=='lake'
@@ -199,7 +319,8 @@ function updateTransport(){
   }
   $('visual').textContent=video?.item.title||'Обложка плейлиста'
   $('track-title').textContent=music?.item.title||$('title').textContent
-  $('stage').style.backgroundImage=$('art').style.backgroundImage='url('+artwork(current)+')'
+  const image=artwork({id:current?.id,layers:mixLayers()})
+  $('stage').style.backgroundImage=$('art').style.backgroundImage='url('+image+')'
   $('status').textContent=playing?'Воспроизведение':tracks.size?'Готово к запуску':'Добавьте дорожку'
   for(const t of tracks.values()) t.player.ontimeupdate=t.player.onloadedmetadata=progress
   progress()
@@ -211,7 +332,23 @@ $('progress').oninput=()=>{
   }
   progress()
 }
-$('master').oninput=()=>tracks.forEach(fade)
+function paintRange(input){
+  input.style.setProperty('--value',100*input.value/input.max+'%')
+}
+let lastVolume=80
+function updateMaster(){
+  const value=Number($('master').value)
+  if(value) lastVolume=value
+  $('master-value').textContent=value+'%'
+  $('master-mute').innerHTML=icon(value?'volume':'mute')
+  $('master-mute').title=$('master-mute').ariaLabel=value?'Выключить звук':'Включить звук'
+  paintRange($('master'))
+}
+$('master').oninput=()=>{updateMaster();tracks.forEach(fade)}
+$('master-mute').onclick=()=>{
+  $('master').value=Number($('master').value)?0:lastVolume
+  $('master').oninput()
+}
 function changeMix(step){
   const list=state.playlists.filter(published)
   const index=list.findIndex(p=>p.id===current.id)

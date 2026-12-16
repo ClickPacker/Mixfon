@@ -11,7 +11,11 @@ const icons = {
   list:'M3 5h17M3 11h11M3 17h7m6 3V11l5-1m-5 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0',
   plus:'M12 4v16M4 12h16',close:'M6 6l12 12M6 18L18 6',
-  check:'M4 12l5 5L20 6',save:'M6 3h12v18l-6-4-6 4z',
+  check:'M4 12l5 5L20 6',save:'M4 3h13l4 4v14H3V3zM8 3v6h8V3M7 21v-8h10v8',
+  copy:'M9 9h12v12H9zM15 5V3H3v12h2',
+  edit:'M4 16L16 4l4 4L8 20l-5 1zM14 6l4 4',
+  lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3',
+  world:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
   expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
   music:'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   rain:'M6 15a5 5 0 0 1 1-10 6 6 0 0 1 11 2 4 4 0 0 1 0 8M9 14l-2 6m7-6-2 6m6-2-1 3',
@@ -108,6 +112,7 @@ function consumeReturn(){
           if(b.dataset.playlist===id){
             b.setAttribute('aria-pressed','true')
             b.title=b.ariaLabel='Убрать из избранного'
+            if(b.querySelector('span')) b.querySelector('span').textContent='В избранном'
           }
         }
         notify('Добавлено в избранное')
@@ -172,6 +177,7 @@ function favoriteButton(p,after){
   b.dataset.playlist=p.id
   function update(b){
     b.innerHTML=icon('heart')
+    if($('bookmark')) b.append(element('span','',p.favorite?'В избранном':'В избранное'))
     b.setAttribute('aria-pressed',String(!!p.favorite))
     b.title=p.favorite?'Убрать из избранного':'В избранное'
     b.ariaLabel=b.title

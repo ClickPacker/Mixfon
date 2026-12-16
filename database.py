@@ -39,15 +39,57 @@ def password_hash(password, salt=None):
     return salt + "." + digest.hex()
 
 
+def apply_schema(q):
+    """Upgrade either previous moderation schema in the same transaction as creation."""
+    if DSN:
+        columns = {(r["table_name"], r["column_name"]) for r in q("""
+            SELECT table_name, column_name FROM information_schema.columns
+            WHERE table_schema=current_schema()
+              AND table_name IN ('users','site_settings','moderation_notes',
+                                 'media_moderation_notes','playlist_moderation_notes')""")}
+    else:
+        tables = ("users", "site_settings", "moderation_notes",
+                  "media_moderation_notes", "playlist_moderation_notes")
+        columns = {(table, r["name"]) for table in tables for r in q(f"PRAGMA table_info({table})")}
+
+    legacy = ("moderation_notes", "resource") in columns
+    if legacy:
+        q("ALTER TABLE moderation_notes RENAME TO legacy_moderation_notes")
+    for statement in (ROOT / "schema.sql").read_text().split(";"):
+        if statement.strip():
+            q(statement)
+
+    if ("site_settings", "name") in columns and ("site_settings", "updated_by") not in columns:
+        q("ALTER TABLE site_settings ADD COLUMN updated_by VARCHAR(32) REFERENCES users(id) ON DELETE SET NULL")
+    if legacy:
+        q("""INSERT INTO moderation_notes (id, media_id, playlist_id, reason)
+             SELECT resource || ':' || target_id,
+                    CASE WHEN resource='media' THEN target_id END,
+                    CASE WHEN resource='playlists' THEN target_id END, reason
+             FROM legacy_moderation_notes""")
+        q("DROP TABLE legacy_moderation_notes")
+
+    # The intermediate schema stored each type of note separately.
+    for table, column, prefix in (("media_moderation_notes", "media_id", "media:"),
+                                  ("playlist_moderation_notes", "playlist_id", "playlists:")):
+        if (table, column) in columns:
+            q(f"""INSERT INTO moderation_notes (id, {column}, reason)
+                  SELECT ? || {column}, {column}, reason FROM {table}""", prefix)
+            q(f"DROP TABLE {table}")
+    if ("users", "role_updated_by") in columns:
+        q("ALTER TABLE users DROP COLUMN role_updated_by")
+
+
 def initialize():
     DATA.mkdir(parents=True, exist_ok=True)
     with database() as q:
-        for statement in (ROOT / "schema.sql").read_text().split(";"):
-            if statement.strip():
-                q(statement)
+        # SQLite does not start a transaction for DDL by default.
+        if not DSN:
+            q("BEGIN IMMEDIATE")
+        apply_schema(q)
         password = os.getenv("ADMIN_PASSWORD")
         if password and not q("SELECT id FROM users WHERE name='admin'"):
-            q("INSERT INTO users VALUES (?, 'admin', ?, 'superuser') ON CONFLICT DO NOTHING",
+            q("INSERT INTO users (id,name,password_hash,role) VALUES (?, 'admin', ?, 'superuser') ON CONFLICT DO NOTHING",
               secrets.token_hex(16), password_hash(password))
         for key, title, kind, tag in [
             ("piano", "Тихое пиано", "music", "музыка"),

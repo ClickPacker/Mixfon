@@ -67,7 +67,39 @@ h2{font-size:clamp(22px,2.1vw,28px);line-height:1.25;letter-spacing:-.035em;font
 .empty h2{font-size:21px;margin-bottom:16px}
 .empty a,.empty button{width:fit-content;margin:auto}
 .empty a:not(.primary),.row a,#content>a{color:var(--accent)}
-#byline{gap:16px}
+body:has(#player) .create{background:transparent;color:var(--accent);border-color:#ff987e50}
+#byline{gap:12px;flex-wrap:wrap;margin-top:8px}
+#byline .author{margin:0}
+.mix-heading{min-width:0}
+.mix-actions{flex-shrink:0}
+#bookmark:empty{display:none}
+#bookmark .heart{padding:10px 14px;border:1px solid #ffffff26;color:#eee}
+#bookmark .heart[aria-pressed=true]{color:var(--accent);background:#ff987e10}
+#save{min-height:46px;box-shadow:0 6px 24px #ff916a16}
+#save:disabled{box-shadow:none;background:#d3b9b3}
+#saved-message,#saved-message span,#changes{display:flex;align-items:center;gap:10px}
+#saved-message{border:1px solid #99dfb533;background:#99dfb50d;color:#a6e8c1;font-size:14px;padding:8px 14px;border-radius:14px;margin-bottom:20px;flex-wrap:wrap}
+#saved-message span{margin-right:auto}
+#saved-message a{font-weight:600}
+#saved-message button{padding:5px}
+#track-count{font-size:13px;font-weight:500;vertical-align:middle;border-radius:10px;background:#ffffff0d;color:var(--dim);padding:2px 8px}
+#changes{justify-content:space-between;border-top:1px solid var(--line);padding-top:6px;margin-top:5px}
+#changes small{color:var(--accent)}
+#reset{padding:5px 8px;font-size:13px}
+#reset svg{width:16px;height:16px}
+#layers .empty-tracks{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:155px;height:100%;margin:0;gap:8px;background:transparent;border:1px dashed #ffffff24}
+#layers .empty-tracks button{margin-top:7px}
+#save-form{gap:18px}
+#save-form fieldset{margin:0;border:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:0}
+#save-form legend{padding:0 0 8px;font-size:14px}
+#save-form fieldset label{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #ffffff25;border-radius:12px;padding:13px 6px;cursor:pointer}
+#save-form fieldset label:has(:checked){color:var(--accent);border-color:var(--accent);background:#ff987e12}
+#save-form fieldset label:focus-within{outline:2px solid white;outline-offset:2px}
+#save-form input[type=radio]{position:absolute;width:1px;height:1px;opacity:0;margin:0;padding:0}
+#save-form .bar{justify-content:flex-end;flex-wrap:wrap}
+#save-note{line-height:1.55}
+#save-form button{min-height:44px}
+#save-form input[type=text],#mix-name{font-size:16px}
 .workspace{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(310px,1fr);gap:22px}
 .stage,.mixer,.transport,dialog,#toast{border:1px solid var(--line);border-radius:20px;background-color:var(--panel)}
 .stage{position:relative;aspect-ratio:16/9;overflow:hidden;align-self:start;width:100%}
@@ -81,6 +113,7 @@ h2{font-size:clamp(22px,2.1vw,28px);line-height:1.25;letter-spacing:-.035em;font
 #stage-play{display:none}
 .stage:fullscreen #stage-play{display:flex}
 .overlay small{color:#eee}
+.overlay #replace{border-radius:24px;padding-inline:14px;white-space:nowrap}
 .overlay strong{font-size:19px}
 .mixer{display:flex;flex-direction:column;padding:15px 16px;min-height:0}
 .bar h2{font-size:20px;margin-right:auto}
@@ -91,14 +124,26 @@ h2{font-size:clamp(22px,2.1vw,28px);line-height:1.25;letter-spacing:-.035em;font
 .track{gap:9px;font-size:14px;font-weight:600}
 .track span,.row span,.now>div{overflow-wrap:anywhere;flex:1}
 .track button{padding:5px;color:var(--dim)}
-.track .sound{color:var(--tone);padding:0}
+.track .sound{color:var(--tone);padding:4px}
+.track .sound[aria-pressed=false]{color:var(--dim)}
+.track:has([aria-pressed=false]) span{color:var(--dim)}
+.track button:last-child{opacity:.7}
+.track button:last-child:hover{opacity:1}
 .level{gap:12px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--dim)}
 .level span{text-align:right;width:40px}
 input[type=range]{accent-color:var(--tone,var(--accent));cursor:pointer;flex:1;width:100%;height:15px;margin:0}
 .transport{grid-column:1/-1;padding:20px 28px;display:grid;grid-template-columns:1fr 1.6fr 1fr;align-items:center;gap:20px}
 .now,.volume,.controls{gap:14px}
 .now #art{width:56px;height:56px;flex:none;border-radius:12px}
-.volume{width:min(180px,100%);justify-self:end}
+.volume{width:min(210px,100%);justify-self:end;gap:10px}
+#master-mute{padding:5px}
+#master-value{font-size:13px;font-variant-numeric:tabular-nums;color:var(--dim);min-width:37px;text-align:right}
+#player input[type=range]{appearance:none;min-width:0;height:20px;background:linear-gradient(to right,var(--tone,var(--accent)) var(--value,0%),#ffffff26 var(--value,0%)) center/100% 4px no-repeat}
+#player input[type=range]::-webkit-slider-thumb{appearance:none;background:var(--tone,var(--accent));width:13px;height:13px;border-radius:50%}
+#player input[type=range]::-moz-range-thumb{background:var(--tone,var(--accent));width:13px;height:13px;border:none;border-radius:50%}
+#player input[type=range]:disabled{opacity:.5;cursor:default}
+#play{box-shadow:0 5px 24px #ff987e24}
+#play:hover{transform:scale(1.05)}
 .controls{justify-content:center;margin-bottom:9px}
 #play{padding:14px}
 #play svg{width:26px;height:26px}
@@ -128,6 +173,8 @@ input[type=checkbox]{accent-color:var(--accent)}
  #featured:before{background:linear-gradient(90deg,#211927cc,transparent)}
  .feature-copy{max-width:90%}
  .workspace{display:flex;flex-direction:column}
+ .mix-actions{width:100%;justify-content:flex-end;flex-wrap:wrap}
+ .mix-actions #bookmark{margin-right:auto}
  .mixer{order:3;padding:16px}
  #layers{height:auto;flex:auto;max-height:55vh}
  .transport{padding:16px;grid-template-columns:1fr 1fr;gap:13px}
@@ -153,6 +200,16 @@ input[type=checkbox]{accent-color:var(--accent)}
  .cover span{bottom:8px;left:8px}
  .heart{padding:4px}
  .overlay{padding:24px 12px 12px}
+ .overlay #replace{padding-inline:10px}
+ #replace span{display:none}
+ #bookmark .heart{padding:10px}
+ #bookmark .heart span{display:none}
+ #save{min-height:42px}
+ #saved-message button{margin-left:auto}
+ #master-value{display:none}
+ #save-form .bar{gap:5px}
+ #save-form .primary{flex:1}
+ #save-form fieldset label{font-size:13px;gap:5px}
  .overlay strong{font-size:15px}
  .now #art{display:none}
  .now strong{font-size:14px}

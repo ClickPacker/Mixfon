@@ -1,0 +1,812 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1650" viewBox="0 0 2400 1650" style="background:white" xml:lang="ru">
+<defs><marker id="tip" markerWidth="12" markerHeight="10" refX="12" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L12 5 0 10Z"/></marker></defs>
+<g font-family="Times New Roman, serif" font-size="20" fill="black" text-anchor="middle">
+<g class="node main" id="overview" tabindex="0"><rect x="180" y="78" width="2040" height="64" stroke="black" stroke-width="2" fill="white"/><text x="1200" y="116">Обзор</text></g>
+<g class="node main" id="auth" tabindex="0"><rect x="200" y="328" width="580" height="64" stroke="black" stroke-width="2" fill="white"/><text x="490" y="366">Вход и регистрация</text></g>
+<g class="node main" id="account" tabindex="0"><rect x="840" y="328" width="290" height="64" stroke="black" stroke-width="2" fill="white"/><text x="985" y="366">Аккаунт</text></g>
+<g class="node main" id="library" tabindex="0"><rect x="1450" y="328" width="710" height="64" stroke="black" stroke-width="2" fill="white"/><text x="1805" y="366">Мои плейлисты</text></g>
+<g class="node subtab" id="login" tabindex="0"><rect x="200" y="578" width="250" height="64" stroke="black" stroke-width="1.3" fill="white"/><text x="325" y="616">Вход</text></g>
+<g class="node subtab" id="register" tabindex="0"><rect x="530" y="578" width="250" height="64" stroke="black" stroke-width="1.3" fill="white"/><text x="655" y="616">Регистрация</text></g>
+<g class="node main" id="author" tabindex="0"><rect x="840" y="578" width="390" height="64" stroke="black" stroke-width="2" fill="white"/><text x="1035" y="616">Профиль автора</text></g>
+<g class="node subtab" id="mine" tabindex="0"><rect x="1450" y="578" width="280" height="64" stroke="black" stroke-width="1.3" fill="white"/><text x="1590" y="616">Созданные</text></g>
+<g class="node subtab" id="favorites" tabindex="0"><rect x="1840" y="578" width="320" height="64" stroke="black" stroke-width="1.3" fill="white"/><text x="2000" y="616">Избранное</text></g>
+<g class="node main" id="player" tabindex="0"><rect x="200" y="828" width="1960" height="64" stroke="black" stroke-width="2" fill="white"/><text x="1180" y="866">Плеер</text></g>
+<g class="node main" id="create" tabindex="0"><rect x="180" y="1078" width="470" height="64" stroke="black" stroke-width="2" fill="white"/><text x="415" y="1116">Создание плейлиста</text></g>
+<g class="node main" id="admin" tabindex="0"><rect x="760" y="1078" width="1460" height="64" stroke="black" stroke-width="2" fill="white"/><text x="1490" y="1116">Управление</text></g>
+<g class="node subtab" id="admin-overview" tabindex="0"><rect x="760" y="1328" width="235" height="64" stroke="black" stroke-width="1.3" fill="white"/><text x="877" y="1366">Сводка</text></g>
+<g class="node subtab" id="admin-queue" tabindex="0"><rect x="1010" y="1328" width="235" height="64" stroke="black" stroke-width="1.3" fill="white"/><text x="1127" y="1366">Модерация</text></g>
+<g class="node subtab" id="admin-content-list" tabindex="0"><rect x="1260" y="1328" width="235" height="64" stroke="black" stroke-width="1.3" fill="white"/><text x="1377" y="1366">Контент</text></g>
+<g class="node subtab" id="admin-people" tabindex="0"><rect x="1510" y="1328" width="235" height="64" stroke="black" stroke-width="1.3" fill="white"/><text x="1627" y="1366">Пользователи</text></g>
+<g class="node subtab" id="admin-history" tabindex="0"><rect x="1760" y="1328" width="235" height="64" stroke="black" stroke-width="1.3" fill="white"/><text x="1877" y="1366">Журнал действий</text></g>
+<g class="node subtab" id="admin-settings" tabindex="0"><rect x="2010" y="1328" width="235" height="64" stroke="black" stroke-width="1.3" fill="white"/><text x="2127" y="1366">Настройки</text></g>
+<style>
+.node {cursor:pointer;outline:none}
+.routes {pointer-events:none}
+@media screen {
+.node:focus rect {stroke-width:5}
+.node:focus ~ .summary {display:none}
+#overview:focus ~ #from-overview,
+#auth:focus ~ #from-auth,
+#account:focus ~ #from-account,
+#library:focus ~ #from-library,
+#login:focus ~ #from-login,
+#register:focus ~ #from-register,
+#author:focus ~ #from-author,
+#mine:focus ~ #from-mine,
+#favorites:focus ~ #from-favorites,
+#player:focus ~ #from-player,
+#create:focus ~ #from-create,
+#admin:focus ~ #from-admin,
+#admin-overview:focus ~ #from-admin-overview,
+#admin-queue:focus ~ #from-admin-queue,
+#admin-content-list:focus ~ #from-admin-content-list,
+#admin-people:focus ~ #from-admin-people,
+#admin-history:focus ~ #from-admin-history,
+#admin-settings:focus ~ #from-admin-settings {display:inline}
+}
+</style>
+<g class="routes summary">
+<g class="edge" data-from="overview" data-to="auth">
+<path d="M360 142V328" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="450" y="236">/auth?next={path}</text></g>
+<g class="edge" data-from="overview" data-to="account">
+<path d="M868 142V328" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="932" y="208">/api/state</text></g>
+<g class="edge" data-from="account" data-to="overview">
+<path d="M1085 328V142" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1018" y="272">/api/logout</text></g>
+<g class="edge" data-from="overview" data-to="author">
+<path d="M1190 142V578" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1300" y="305">/authors/{author_id}</text></g>
+<g class="edge" data-from="overview" data-to="player">
+<path d="M1430 142V828" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1340" y="367">/playlists/{key}</text></g>
+<g class="edge" data-from="overview" data-to="library">
+<path d="M1820 142V328" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1874" y="236">/library</text></g>
+<g class="edge" data-from="overview" data-to="create">
+<path d="M205 142V154H52V1095H180" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="95" y="744">/create</text></g>
+<g class="edge" data-from="overview" data-to="admin">
+<path d="M2200 142V161H2345V1100H2220" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="2294" y="758">/admin</text></g>
+<g class="edge" data-from="auth" data-to="login">
+<path d="M245 392V578" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="315" y="469">/auth#login</text></g>
+<g class="edge" data-from="auth" data-to="register">
+<path d="M725 392V578" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="644" y="469">/auth#register</text></g>
+<g class="edge" data-from="account" data-to="author">
+<path d="M875 392V578" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="986" y="486">/authors/{author_id}</text></g>
+<g class="edge" data-from="library" data-to="mine">
+<path d="M1510 392V578" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1593" y="468">/library#mine</text></g>
+<g class="edge" data-from="library" data-to="favorites">
+<path d="M2100 392V578" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="2002" y="468">/library#favorites</text></g>
+<g class="edge" data-from="login" data-to="register">
+<path d="M375 578V510H605V578" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="490" y="495">/auth#register</text></g>
+<g class="edge" data-from="register" data-to="login">
+<path d="M605 642V698H375V642" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="490" y="725">/auth#login</text></g>
+<g class="edge" data-from="mine" data-to="favorites">
+<path d="M1650 578V510H1920V578" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1785" y="495">/library#favorites</text></g>
+<g class="edge" data-from="favorites" data-to="mine">
+<path d="M1920 642V698H1650V642" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1785" y="725">/library#mine</text></g>
+<g class="edge" data-from="login register" data-to="overview">
+<path d="M200 610H130V206H235V142" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="183" y="193">/</text></g>
+<path d="M540 578V550H387Q375 531 363 550H257Q245 531 233 550H130" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="login" data-to="player">
+<path d="M255 642V828" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="339" y="767">/playlists/{key}</text></g>
+<g class="edge" data-from="register" data-to="player">
+<path d="M700 642V828" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="611" y="767">/playlists/{key}</text></g>
+<g class="edge" data-from="author" data-to="player">
+<path d="M871 642V828" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="962" y="708">/playlists/{key}</text></g>
+<g class="edge" data-from="player" data-to="author">
+<path d="M1205 828V642" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1095" y="780">/authors/{author_id}</text></g>
+<g class="edge" data-from="mine" data-to="player">
+<path d="M1484 642V828" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1572" y="767">/playlists/{key}</text></g>
+<g class="edge" data-from="favorites" data-to="player">
+<path d="M2090 642V828" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="2006" y="767">/playlists/{key}</text></g>
+<g class="edge" data-from="player" data-to="library">
+<path d="M2160 854H2200V377H2160" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="2250" y="498">/library</text></g>
+<g class="edge" data-from="favorites" data-to="author">
+<path d="M1870 578V522Q1889 510 1870 498V431H1522Q1510 412 1498 431H1442Q1430 412 1418 431H1260V594H1230" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1660" y="418">/authors/{author_id}</text></g>
+<g class="edge" data-from="mine" data-to="author">
+<path d="M1450 626H1442Q1430 607 1418 626H1230" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1341" y="656">/authors/{author_id}</text></g>
+<g class="edge" data-from="mine" data-to="create">
+<path d="M1690 642V686Q1709 698 1690 710V800H1496Q1484 781 1472 800H1442Q1430 781 1418 800H1217Q1205 781 1193 800H883Q871 781 859 800H712Q700 781 688 800H267Q255 781 243 800H100V1119H180" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="159" y="786">/create</text></g>
+<g class="edge" data-from="favorites" data-to="overview">
+<path d="M2160 608H2188Q2200 589 2212 608H2310V200H2100V142" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="2190" y="186">/</text></g>
+<g class="edge" data-from="player" data-to="player">
+<path d="M1800 892V955H2050V892" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1925" y="984">/playlists/{key}</text></g>
+<g class="edge" data-from="create" data-to="player">
+<path d="M250 1078V892" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="339" y="1001">/playlists/{key}</text></g>
+<g class="edge" data-from="player" data-to="create">
+<path d="M593 892V1078" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="548" y="964">/create</text></g>
+<g class="edge" data-from="player" data-to="admin">
+<path d="M1110 892V1078" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1170" y="996">/admin</text></g>
+<g class="edge" data-from="admin" data-to="admin-overview">
+<path d="M780 1142V1328" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="892" y="1238">/admin#overview</text></g>
+<g class="edge" data-from="admin" data-to="admin-queue">
+<path d="M1030 1142V1328" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1142" y="1238">/admin#queue</text></g>
+<g class="edge" data-from="admin" data-to="admin-content-list">
+<path d="M1280 1142V1328" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1392" y="1238">/admin#content-list</text></g>
+<g class="edge" data-from="admin" data-to="admin-people">
+<path d="M1530 1142V1328" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1642" y="1238">/admin#people</text></g>
+<g class="edge" data-from="admin" data-to="admin-history">
+<path d="M1780 1142V1328" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1892" y="1238">/admin#history</text></g>
+<g class="edge" data-from="admin" data-to="admin-settings">
+<path d="M2030 1142V1328" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="2142" y="1238">/admin#settings</text></g>
+<path d="M835 1392V1440" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M940 1392V1490" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M1085 1392V1440" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M1190 1392V1490" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M1335 1392V1440" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M1440 1392V1490" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-overview admin-queue admin-content-list" data-to="create">
+<path d="M1335 1440H1202Q1190 1421 1178 1440H1152Q1140 1421 1128 1440H983Q971 1421 959 1440H952Q940 1421 928 1440H716Q704 1421 692 1440H410V1142" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="536" y="1286">/create?preview={id}</text></g>
+<g class="edge" data-from="admin-overview admin-queue admin-content-list" data-to="player">
+<path d="M1440 1490H1402Q1390 1471 1378 1490H1152Q1140 1471 1128 1490H983Q971 1471 959 1490H704V892" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="799" y="1026">/playlists/{key}</text></g>
+<g class="edge" data-from="admin-overview" data-to="admin-queue">
+<path d="M971 1392V1526H1140V1392" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1055" y="1551">/admin#queue</text></g>
+<g class="edge" data-from="admin-overview" data-to="admin-content-list">
+<path d="M971 1392V1566H1390V1392" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1305" y="1591">/admin#content-list</text></g>
+<g class="edge" data-from="admin-overview" data-to="admin-people">
+<path d="M971 1392V1606H1640V1392" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1555" y="1631">/admin#people</text></g>
+</g>
+<g class="routes detail" display="none" id="from-overview">
+<path d="M1200 142V197H80M80 197V1015" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 265H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="overview" data-to="library">
+<path d="M1472 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="302">/library</text></g>
+<g class="edge" data-from="overview" data-to="account">
+<path d="M862 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="302">/api/state</text></g>
+<g class="edge" data-from="overview" data-to="auth">
+<path d="M222 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="302">/auth?next={path}</text></g>
+<path d="M80 1015H782" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="overview" data-to="create">
+<path d="M202 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="1052">/create</text></g>
+<g class="edge" data-from="overview" data-to="admin">
+<path d="M782 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1052">/admin</text></g>
+<path d="M80 515H862" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="overview" data-to="author">
+<path d="M862 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="552">/authors/{author_id}</text></g>
+<path d="M80 765H222" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="overview" data-to="player">
+<path d="M222 765v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="802">/playlists/{key}</text></g>
+</g>
+<g class="routes detail" display="none" id="from-auth">
+<path d="M490 392V447H80M80 15V1015" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="auth" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/</text></g>
+<path d="M80 265H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="auth" data-to="library">
+<path d="M1472 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="302">/library</text></g>
+<path d="M80 1015H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="auth" data-to="create">
+<path d="M202 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="1052">/create</text></g>
+<path d="M80 515H552" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="auth" data-to="login">
+<path d="M222 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="552">/auth#login</text></g>
+<g class="edge" data-from="auth" data-to="register">
+<path d="M552 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="660" y="552">/auth#register</text></g>
+</g>
+<g class="routes detail" display="none" id="from-account">
+<path d="M985 392V447H80M80 15V515" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 515H862" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="account" data-to="author">
+<path d="M862 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="552">/authors/{author_id}</text></g>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="account" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/api/logout</text></g>
+</g>
+<g class="routes detail" display="none" id="from-library">
+<path d="M1805 392V447H80M80 15V1015" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="library" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/</text></g>
+<path d="M80 1015H782" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="library" data-to="create">
+<path d="M202 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="1052">/create</text></g>
+<g class="edge" data-from="library" data-to="admin">
+<path d="M782 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1052">/admin</text></g>
+<path d="M80 265H862" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="library" data-to="account">
+<path d="M862 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="302">/api/state</text></g>
+<g class="edge" data-from="library" data-to="auth">
+<path d="M222 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="302">/auth?next={path}</text></g>
+<path d="M80 515H1862" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="library" data-to="mine">
+<path d="M1472 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="552">/library#mine</text></g>
+<g class="edge" data-from="library" data-to="favorites">
+<path d="M1862 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1970" y="552">/library#favorites</text></g>
+<g class="edge" data-from="library" data-to="author">
+<path d="M862 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="552">/authors/{author_id}</text></g>
+</g>
+<g class="routes detail" display="none" id="from-login">
+<path d="M325 642V697H80M80 15V1265" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="login" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/</text></g>
+<path d="M80 265H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="login" data-to="library">
+<path d="M1472 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="302">/library</text></g>
+<path d="M80 1015H782" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="login" data-to="create">
+<path d="M202 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="1052">/create</text></g>
+<g class="edge" data-from="login" data-to="admin">
+<path d="M782 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1052">/admin</text></g>
+<path d="M80 515H1862" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="login" data-to="register">
+<path d="M552 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="660" y="552">/auth#register</text></g>
+<g class="edge" data-from="login" data-to="author">
+<path d="M862 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="552">/authors/{author_id}</text></g>
+<g class="edge" data-from="login" data-to="mine">
+<path d="M1472 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="552">/library#mine</text></g>
+<g class="edge" data-from="login" data-to="favorites">
+<path d="M1862 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1970" y="552">/library#favorites</text></g>
+<path d="M80 765H222" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="login" data-to="player">
+<path d="M222 765v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="802">/playlists/{key}</text></g>
+<path d="M80 1265H2032" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="login" data-to="admin-overview">
+<path d="M782 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1302">/admin#overview</text></g>
+<g class="edge" data-from="login" data-to="admin-queue">
+<path d="M1032 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1140" y="1302">/admin#queue</text></g>
+<g class="edge" data-from="login" data-to="admin-content-list">
+<path d="M1282 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1390" y="1302">/admin#content-list</text></g>
+<g class="edge" data-from="login" data-to="admin-people">
+<path d="M1532 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1640" y="1302">/admin#people</text></g>
+<g class="edge" data-from="login" data-to="admin-history">
+<path d="M1782 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1890" y="1302">/admin#history</text></g>
+<g class="edge" data-from="login" data-to="admin-settings">
+<path d="M2032 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="2140" y="1302">/admin#settings</text></g>
+</g>
+<g class="routes detail" display="none" id="from-register">
+<path d="M655 642V697H80M80 15V1265" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="register" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/</text></g>
+<path d="M80 265H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="register" data-to="library">
+<path d="M1472 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="302">/library</text></g>
+<path d="M80 1015H782" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="register" data-to="create">
+<path d="M202 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="1052">/create</text></g>
+<g class="edge" data-from="register" data-to="admin">
+<path d="M782 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1052">/admin</text></g>
+<path d="M80 515H1862" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="register" data-to="login">
+<path d="M222 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="552">/auth#login</text></g>
+<g class="edge" data-from="register" data-to="author">
+<path d="M862 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="552">/authors/{author_id}</text></g>
+<g class="edge" data-from="register" data-to="mine">
+<path d="M1472 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="552">/library#mine</text></g>
+<g class="edge" data-from="register" data-to="favorites">
+<path d="M1862 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1970" y="552">/library#favorites</text></g>
+<path d="M80 765H222" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="register" data-to="player">
+<path d="M222 765v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="802">/playlists/{key}</text></g>
+<path d="M80 1265H2032" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="register" data-to="admin-overview">
+<path d="M782 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1302">/admin#overview</text></g>
+<g class="edge" data-from="register" data-to="admin-queue">
+<path d="M1032 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1140" y="1302">/admin#queue</text></g>
+<g class="edge" data-from="register" data-to="admin-content-list">
+<path d="M1282 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1390" y="1302">/admin#content-list</text></g>
+<g class="edge" data-from="register" data-to="admin-people">
+<path d="M1532 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1640" y="1302">/admin#people</text></g>
+<g class="edge" data-from="register" data-to="admin-history">
+<path d="M1782 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1890" y="1302">/admin#history</text></g>
+<g class="edge" data-from="register" data-to="admin-settings">
+<path d="M2032 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="2140" y="1302">/admin#settings</text></g>
+</g>
+<g class="routes detail" display="none" id="from-author">
+<path d="M1035 642V697H80M80 15V1015" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="author" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/</text></g>
+<path d="M80 265H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="author" data-to="library">
+<path d="M1472 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="302">/library</text></g>
+<g class="edge" data-from="author" data-to="account">
+<path d="M862 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="302">/api/state</text></g>
+<g class="edge" data-from="author" data-to="auth">
+<path d="M222 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="302">/auth?next={path}</text></g>
+<path d="M80 1015H782" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="author" data-to="create">
+<path d="M202 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="1052">/create</text></g>
+<g class="edge" data-from="author" data-to="admin">
+<path d="M782 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1052">/admin</text></g>
+<path d="M80 765H222" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="author" data-to="player">
+<path d="M222 765v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="802">/playlists/{key}</text></g>
+</g>
+<g class="routes detail" display="none" id="from-mine">
+<path d="M1590 642V697H80M80 15V1015" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="mine" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/</text></g>
+<path d="M80 265H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="mine" data-to="library">
+<path d="M1472 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="302">/library</text></g>
+<g class="edge" data-from="mine" data-to="account">
+<path d="M862 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="302">/api/state</text></g>
+<path d="M80 1015H782" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="mine" data-to="create">
+<path d="M202 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="1052">/create</text></g>
+<g class="edge" data-from="mine" data-to="admin">
+<path d="M782 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1052">/admin</text></g>
+<path d="M80 515H1862" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="mine" data-to="favorites">
+<path d="M1862 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1970" y="552">/library#favorites</text></g>
+<g class="edge" data-from="mine" data-to="author">
+<path d="M862 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="552">/authors/{author_id}</text></g>
+<path d="M80 765H222" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="mine" data-to="player">
+<path d="M222 765v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="802">/playlists/{key}</text></g>
+</g>
+<g class="routes detail" display="none" id="from-favorites">
+<path d="M2000 642V697H80M80 15V1015" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="favorites" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/</text></g>
+<path d="M80 265H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="favorites" data-to="library">
+<path d="M1472 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="302">/library</text></g>
+<g class="edge" data-from="favorites" data-to="account">
+<path d="M862 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="302">/api/state</text></g>
+<path d="M80 1015H782" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="favorites" data-to="create">
+<path d="M202 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="1052">/create</text></g>
+<g class="edge" data-from="favorites" data-to="admin">
+<path d="M782 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1052">/admin</text></g>
+<path d="M80 515H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="favorites" data-to="mine">
+<path d="M1472 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="552">/library#mine</text></g>
+<g class="edge" data-from="favorites" data-to="author">
+<path d="M862 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="552">/authors/{author_id}</text></g>
+<path d="M80 765H222" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="favorites" data-to="player">
+<path d="M222 765v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="802">/playlists/{key}</text></g>
+</g>
+<g class="routes detail" display="none" id="from-player">
+<path d="M1180 892V947H80M80 15V1015" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="player" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/</text></g>
+<path d="M80 265H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="player" data-to="library">
+<path d="M1472 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="302">/library</text></g>
+<g class="edge" data-from="player" data-to="account">
+<path d="M862 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="302">/api/state</text></g>
+<g class="edge" data-from="player" data-to="auth">
+<path d="M222 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="302">/auth?next={path}</text></g>
+<path d="M80 1015H782" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="player" data-to="create">
+<path d="M202 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="1052">/create</text></g>
+<g class="edge" data-from="player" data-to="admin">
+<path d="M782 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1052">/admin</text></g>
+<path d="M80 515H862" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="player" data-to="author">
+<path d="M862 515v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="552">/authors/{author_id}</text></g>
+<path d="M80 765H222" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="player" data-to="player">
+<path d="M222 765v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="802">/playlists/{key}</text></g>
+</g>
+<g class="routes detail" display="none" id="from-create">
+<path d="M415 1142V1197H80M80 15V1197" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="create" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/</text></g>
+<path d="M80 265H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="create" data-to="library">
+<path d="M1472 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="302">/library</text></g>
+<g class="edge" data-from="create" data-to="account">
+<path d="M862 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="302">/api/state</text></g>
+<g class="edge" data-from="create" data-to="auth">
+<path d="M222 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="302">/auth?next={path}</text></g>
+<path d="M80 1015H782" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="create" data-to="admin">
+<path d="M782 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1052">/admin</text></g>
+<path d="M80 765H222" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="create" data-to="player">
+<path d="M222 765v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="802">/playlists/{key}</text></g>
+</g>
+<g class="routes detail" display="none" id="from-admin">
+<path d="M1490 1142V1197H80M80 15V1265" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/</text></g>
+<path d="M80 265H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin" data-to="library">
+<path d="M1472 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="302">/library</text></g>
+<g class="edge" data-from="admin" data-to="account">
+<path d="M862 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="302">/api/state</text></g>
+<g class="edge" data-from="admin" data-to="auth">
+<path d="M222 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="302">/auth?next=/admin</text></g>
+<path d="M80 1015H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin" data-to="create">
+<path d="M202 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="1052">/create</text></g>
+<path d="M80 1265H2032" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin" data-to="admin-overview">
+<path d="M782 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1302">/admin#overview</text></g>
+<g class="edge" data-from="admin" data-to="admin-queue">
+<path d="M1032 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1140" y="1302">/admin#queue</text></g>
+<g class="edge" data-from="admin" data-to="admin-content-list">
+<path d="M1282 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1390" y="1302">/admin#content-list</text></g>
+<g class="edge" data-from="admin" data-to="admin-people">
+<path d="M1532 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1640" y="1302">/admin#people</text></g>
+<g class="edge" data-from="admin" data-to="admin-history">
+<path d="M1782 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1890" y="1302">/admin#history</text></g>
+<g class="edge" data-from="admin" data-to="admin-settings">
+<path d="M2032 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="2140" y="1302">/admin#settings</text></g>
+</g>
+<g class="routes detail" display="none" id="from-admin-overview">
+<path d="M877 1392V1447H80M80 15V1447" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-overview" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/</text></g>
+<path d="M80 265H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-overview" data-to="library">
+<path d="M1472 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="302">/library</text></g>
+<g class="edge" data-from="admin-overview" data-to="account">
+<path d="M862 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="302">/api/state</text></g>
+<path d="M80 1015H782" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-overview" data-to="create">
+<path d="M202 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="1052">/create?preview={id}</text></g>
+<g class="edge" data-from="admin-overview" data-to="admin">
+<path d="M782 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1052">/admin</text></g>
+<path d="M80 1265H2032" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-overview" data-to="admin-queue">
+<path d="M1032 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1140" y="1302">/admin#queue</text></g>
+<g class="edge" data-from="admin-overview" data-to="admin-content-list">
+<path d="M1282 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1390" y="1302">/admin#content-list</text></g>
+<g class="edge" data-from="admin-overview" data-to="admin-people">
+<path d="M1532 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1640" y="1302">/admin#people</text></g>
+<g class="edge" data-from="admin-overview" data-to="admin-history">
+<path d="M1782 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1890" y="1302">/admin#history</text></g>
+<g class="edge" data-from="admin-overview" data-to="admin-settings">
+<path d="M2032 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="2140" y="1302">/admin#settings</text></g>
+<path d="M80 765H222" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-overview" data-to="player">
+<path d="M222 765v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="802">/playlists/{key}</text></g>
+</g>
+<g class="routes detail" display="none" id="from-admin-queue">
+<path d="M1127 1392V1447H80M80 15V1447" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-queue" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/</text></g>
+<path d="M80 265H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-queue" data-to="library">
+<path d="M1472 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="302">/library</text></g>
+<g class="edge" data-from="admin-queue" data-to="account">
+<path d="M862 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="302">/api/state</text></g>
+<path d="M80 1015H782" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-queue" data-to="create">
+<path d="M202 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="1052">/create?preview={id}</text></g>
+<g class="edge" data-from="admin-queue" data-to="admin">
+<path d="M782 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1052">/admin</text></g>
+<path d="M80 1265H2032" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-queue" data-to="admin-overview">
+<path d="M782 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1302">/admin#overview</text></g>
+<g class="edge" data-from="admin-queue" data-to="admin-content-list">
+<path d="M1282 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1390" y="1302">/admin#content-list</text></g>
+<g class="edge" data-from="admin-queue" data-to="admin-people">
+<path d="M1532 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1640" y="1302">/admin#people</text></g>
+<g class="edge" data-from="admin-queue" data-to="admin-history">
+<path d="M1782 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1890" y="1302">/admin#history</text></g>
+<g class="edge" data-from="admin-queue" data-to="admin-settings">
+<path d="M2032 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="2140" y="1302">/admin#settings</text></g>
+<path d="M80 765H222" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-queue" data-to="player">
+<path d="M222 765v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="802">/playlists/{key}</text></g>
+</g>
+<g class="routes detail" display="none" id="from-admin-content-list">
+<path d="M1377 1392V1447H80M80 15V1447" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-content-list" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/</text></g>
+<path d="M80 265H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-content-list" data-to="library">
+<path d="M1472 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="302">/library</text></g>
+<g class="edge" data-from="admin-content-list" data-to="account">
+<path d="M862 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="302">/api/state</text></g>
+<path d="M80 1015H782" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-content-list" data-to="create">
+<path d="M202 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="1052">/create?preview={id}</text></g>
+<g class="edge" data-from="admin-content-list" data-to="admin">
+<path d="M782 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1052">/admin</text></g>
+<path d="M80 1265H2032" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-content-list" data-to="admin-overview">
+<path d="M782 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1302">/admin#overview</text></g>
+<g class="edge" data-from="admin-content-list" data-to="admin-queue">
+<path d="M1032 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1140" y="1302">/admin#queue</text></g>
+<g class="edge" data-from="admin-content-list" data-to="admin-people">
+<path d="M1532 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1640" y="1302">/admin#people</text></g>
+<g class="edge" data-from="admin-content-list" data-to="admin-history">
+<path d="M1782 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1890" y="1302">/admin#history</text></g>
+<g class="edge" data-from="admin-content-list" data-to="admin-settings">
+<path d="M2032 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="2140" y="1302">/admin#settings</text></g>
+<path d="M80 765H222" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-content-list" data-to="player">
+<path d="M222 765v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="330" y="802">/playlists/{key}</text></g>
+</g>
+<g class="routes detail" display="none" id="from-admin-people">
+<path d="M1627 1392V1447H80M80 15V1447" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-people" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/</text></g>
+<path d="M80 265H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-people" data-to="library">
+<path d="M1472 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="302">/library</text></g>
+<g class="edge" data-from="admin-people" data-to="account">
+<path d="M862 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="302">/api/state</text></g>
+<path d="M80 1015H782" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-people" data-to="create">
+<path d="M202 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="1052">/create</text></g>
+<g class="edge" data-from="admin-people" data-to="admin">
+<path d="M782 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1052">/admin</text></g>
+<path d="M80 1265H2032" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-people" data-to="admin-overview">
+<path d="M782 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1302">/admin#overview</text></g>
+<g class="edge" data-from="admin-people" data-to="admin-queue">
+<path d="M1032 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1140" y="1302">/admin#queue</text></g>
+<g class="edge" data-from="admin-people" data-to="admin-content-list">
+<path d="M1282 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1390" y="1302">/admin#content-list</text></g>
+<g class="edge" data-from="admin-people" data-to="admin-history">
+<path d="M1782 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1890" y="1302">/admin#history</text></g>
+<g class="edge" data-from="admin-people" data-to="admin-settings">
+<path d="M2032 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="2140" y="1302">/admin#settings</text></g>
+</g>
+<g class="routes detail" display="none" id="from-admin-history">
+<path d="M1877 1392V1447H80M80 15V1447" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-history" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/</text></g>
+<path d="M80 265H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-history" data-to="library">
+<path d="M1472 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="302">/library</text></g>
+<g class="edge" data-from="admin-history" data-to="account">
+<path d="M862 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="302">/api/state</text></g>
+<path d="M80 1015H782" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-history" data-to="create">
+<path d="M202 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="1052">/create</text></g>
+<g class="edge" data-from="admin-history" data-to="admin">
+<path d="M782 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1052">/admin</text></g>
+<path d="M80 1265H2032" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-history" data-to="admin-overview">
+<path d="M782 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1302">/admin#overview</text></g>
+<g class="edge" data-from="admin-history" data-to="admin-queue">
+<path d="M1032 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1140" y="1302">/admin#queue</text></g>
+<g class="edge" data-from="admin-history" data-to="admin-content-list">
+<path d="M1282 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1390" y="1302">/admin#content-list</text></g>
+<g class="edge" data-from="admin-history" data-to="admin-people">
+<path d="M1532 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1640" y="1302">/admin#people</text></g>
+<g class="edge" data-from="admin-history" data-to="admin-settings">
+<path d="M2032 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="2140" y="1302">/admin#settings</text></g>
+</g>
+<g class="routes detail" display="none" id="from-admin-settings">
+<path d="M2127 1392V1447H80M80 15V1447" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M80 15H202" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-settings" data-to="overview">
+<path d="M202 15v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="52">/</text></g>
+<path d="M80 265H1472" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-settings" data-to="library">
+<path d="M1472 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1580" y="302">/library</text></g>
+<g class="edge" data-from="admin-settings" data-to="account">
+<path d="M862 265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="970" y="302">/api/state</text></g>
+<path d="M80 1015H782" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-settings" data-to="create">
+<path d="M202 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="310" y="1052">/create</text></g>
+<g class="edge" data-from="admin-settings" data-to="admin">
+<path d="M782 1015v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1052">/admin</text></g>
+<path d="M80 1265H1782" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round"/>
+<g class="edge" data-from="admin-settings" data-to="admin-overview">
+<path d="M782 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="890" y="1302">/admin#overview</text></g>
+<g class="edge" data-from="admin-settings" data-to="admin-queue">
+<path d="M1032 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1140" y="1302">/admin#queue</text></g>
+<g class="edge" data-from="admin-settings" data-to="admin-content-list">
+<path d="M1282 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1390" y="1302">/admin#content-list</text></g>
+<g class="edge" data-from="admin-settings" data-to="admin-people">
+<path d="M1532 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1640" y="1302">/admin#people</text></g>
+<g class="edge" data-from="admin-settings" data-to="admin-history">
+<path d="M1782 1265v63" fill="none" stroke="black" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#tip)"/>
+<text x="1890" y="1302">/admin#history</text></g>
+</g>
+</g></svg>

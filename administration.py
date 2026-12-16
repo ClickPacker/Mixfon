@@ -21,8 +21,13 @@ def settings(q):
 
 
 def note(q, resource, key, reason):
-    q("""INSERT INTO moderation_notes VALUES (?,?,?)
-         ON CONFLICT (resource,target_id) DO UPDATE SET reason=excluded.reason""", resource, key, reason)
+    column = {"media": "media_id", "playlists": "playlist_id"}[resource]
+    if reason is None:
+        q(f"DELETE FROM moderation_notes WHERE {column}=?", key)
+    else:
+        q(f"""INSERT INTO moderation_notes (id,{column},reason) VALUES (?,?,?)
+              ON CONFLICT ({column}) DO UPDATE SET reason=excluded.reason""",
+          secrets.token_hex(16), key, reason)
 
 
 class Decision(BaseModel):
@@ -63,8 +68,9 @@ def routes(moderator):
     @router.post("/admin/settings/{name}")
     def configure(name: Literal["registration", "uploads"], enabled: bool, user=Depends(root)):
         with database() as q:
-            q("""INSERT INTO site_settings VALUES (?,?)
-                 ON CONFLICT (name) DO UPDATE SET enabled=excluded.enabled""", name, enabled)
+            q("""INSERT INTO site_settings (name,enabled,updated_by) VALUES (?,?,?)
+                 ON CONFLICT (name) DO UPDATE SET enabled=excluded.enabled,
+                 updated_by=excluded.updated_by""", name, enabled, user["id"])
             audit(q, user, "Включено" if enabled else "Отключено",
                   "Регистрация" if name == "registration" else "Загрузка файлов")
 
@@ -146,10 +152,7 @@ def routes(moderator):
                         note(q, "playlists", mix["id"], "Недоступен файл «"+changed[0]["title"]+"». Замените его.")
             if not changed:
                 raise HTTPException(409, "Статус или версия изменились. Обновите список")
-            if result == "rejected":
-                note(q, resource, key, reason)
-            else:
-                q("DELETE FROM moderation_notes WHERE resource=? AND target_id=?", resource, key)
+            note(q, resource, key, reason if result == "rejected" else None)
             actions = {"approved": "Одобрено", "rejected": "Отклонено",
                        "withdrawn": "Снято с публикации", "pending": "Возвращено на проверку"}
             audit(q, user, actions[status], changed[0]["title"], reason)

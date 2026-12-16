@@ -123,6 +123,8 @@ def auth(action: Literal["login", "register"], data: Credentials, response: Resp
         if action == "register":
             if not administration.settings(q)["registration"]:
                 raise HTTPException(403, "Регистрация временно закрыта")
+            if len(name) > 32:
+                raise HTTPException(400, "После приведения к нижнему регистру имя длиннее 32 символов")
             if name in ("admin", "mixfon") or not q("""INSERT INTO users (id,name,password_hash) VALUES (?,?,?)
                                            ON CONFLICT DO NOTHING RETURNING id""",
                                         secrets.token_hex(16), name, password_hash(data.password)):
@@ -154,7 +156,8 @@ def state(user=Depends(visitor)):
     uid = user["id"]
     staff = user["role"] in ("admin", "superuser")
     with database() as q:
-        media = q("""SELECT id,title,kind,status,owner_id FROM media
+        media = q("""SELECT media.id,title,kind,status,owner_id,n.reason FROM media
+                     LEFT JOIN moderation_notes n ON n.media_id=media.id
                      WHERE status='approved' OR owner_id=? OR ? ORDER BY title""", uid, staff)
         tags = {}
         for row in q("SELECT * FROM media_tags ORDER BY tag"):
@@ -162,8 +165,9 @@ def state(user=Depends(visitor)):
         for item in media:
             item["tags"] = tags.get(item["id"], [])
         visibility = "(public AND status='approved') OR owner_id=? OR (? AND status='pending')"
-        playlists = q(f"""SELECT p.*, u.name AS author, f.playlist_id IS NOT NULL AS favorite
+        playlists = q(f"""SELECT p.*, n.reason, u.name AS author, f.playlist_id IS NOT NULL AS favorite
                           FROM playlists p JOIN users u ON u.id=p.owner_id
+                          LEFT JOIN moderation_notes n ON n.playlist_id=p.id
                           LEFT JOIN favorites f ON f.playlist_id=p.id AND f.user_id=?
                           WHERE {visibility} ORDER BY (p.owner_id='editor'), p.title""", uid, uid, staff)
         layers = {}
@@ -172,13 +176,10 @@ def state(user=Depends(visitor)):
             layers.setdefault(row.pop("playlist_id"), []).append(row)
         for playlist in playlists:
             playlist["layers"] = layers.get(playlist["id"], [])
-        if uid:
-            for resource, items in (("media", media), ("playlists", playlists)):
-                rejected = {item["id"]: item for item in items if item["status"] == "rejected"}
-                if rejected:
-                    for row in q("SELECT target_id,reason FROM moderation_notes WHERE resource=?", resource):
-                        if row["target_id"] in rejected:
-                            rejected[row["target_id"]]["reason"] = row["reason"]
+        for items in (media, playlists):
+            for item in items:
+                if not uid or item["status"] != "rejected" or item["reason"] is None:
+                    del item["reason"]
     return dict(user=user, media=media, playlists=playlists)
 
 
@@ -312,7 +313,7 @@ def save(mix: Mix, user=Depends(member)):
                         WHERE id=? AND owner_id=? AND revision=? RETURNING id""",
                      mix.title.strip(), mix.public, key, user["id"], mix.revision):
                 raise HTTPException(409, "Нет доступа или версия изменилась. Откройте микс заново")
-            q("DELETE FROM moderation_notes WHERE resource='playlists' AND target_id=?", key)
+            administration.note(q, "playlists", key, None)
             q("DELETE FROM layers WHERE playlist_id=?", key)
         else:
             q("INSERT INTO playlists (id,owner_id,title,public) VALUES (?,?,?,?)",

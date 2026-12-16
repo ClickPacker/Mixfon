@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="1320" viewBox="-120 -130 2160 1320">
+<title>Управление · Проверка материала и редактирование тегов</title>
+<rect x="-120" y="-130" width="2160" height="1320" fill="white"/>
+<g font-family="Times New Roman, serif" fill="#111111">
+<text x="0" y="-70.44" font-size="33" text-anchor="start">18   Управление · Проверка материала и редактирование тегов</text>
+<text x="1920" y="-73.0" font-size="25" text-anchor="end">/admin#queue</text>
+<rect x="0" y="0" width="1920" height="1080" fill="none" stroke="#111111" stroke-width="2.7"/>
+<path d="M0 1080L0 1150" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1920 1080L1920 1150" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M0 1144L1920 1144" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M-5 1149L5 1139" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1915 1149L1925 1139" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="922.5" y="1133.0" width="75.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="960.0" y="1150.4" font-size="20" text-anchor="middle">1920 px</text>
+<path d="M0 0L-100 0" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M0 1080L-100 1080" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M-94 0L-94 1080" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M-99 5L-89 -5" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M-99 1085L-89 1075" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="-87" y="529.0" width="75.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="-82" y="546.4" font-size="20" text-anchor="start">1080 px</text>
+<path d="M0 100L1920 100" stroke="#111111" stroke-width="2.2" fill="none"/>
+<path d="M1795 0L1795 100" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M1790 5L1800 -5" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1790 105L1800 95" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="1802" y="39.0" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="1807" y="56.4" font-size="20" text-anchor="start">100 px</text>
+<text x="156" y="57.36" font-size="23" text-anchor="middle">Верхняя панель</text>
+<rect x="365" y="24" width="148" height="44" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="439.0" y="53.04" font-size="22" text-anchor="middle">Логотип</text>
+<rect x="559" y="24" width="83" height="44" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="600.5" y="52.4" font-size="20" text-anchor="middle">Обзор</text>
+<rect x="668" y="24" width="170" height="44" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="753.0" y="52.4" font-size="20" text-anchor="middle">Мои плейлисты</text>
+<rect x="864" y="24" width="146" height="44" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="937.0" y="52.4" font-size="20" text-anchor="middle">Управление</text>
+<rect x="1285" y="24" width="122" height="44" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="1346.0" y="52.72" font-size="21" text-anchor="middle">Создать</text>
+<rect x="1423" y="24" width="132" height="44" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="1489.0" y="52.72" font-size="21" text-anchor="middle">Аккаунт</text>
+<path d="M1555 24L1626 24" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1555 68L1626 68" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1620 24L1620 68" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M1615 29L1625 19" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1615 73L1625 63" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="1627" y="35.0" width="55.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="1632" y="52.4" font-size="20" text-anchor="start">44 px</text>
+<path d="M365 0L365 -32" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1555 0L1555 -32" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M365 -26L1555 -26" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M360 -21L370 -31" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1550 -21L1560 -31" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="922.5" y="-37.0" width="75.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="960.0" y="-19.6" font-size="20" text-anchor="middle">1190 px</text>
+<path d="M0 1080L0 1026" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M365 1080L365 1026" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M0 1032L365 1032" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M-5 1037L5 1027" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M360 1037L370 1027" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="150.0" y="1021.0" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="182.5" y="1038.4" font-size="20" text-anchor="middle">365 px</text>
+<path d="M1555 1080L1555 1026" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1920 1080L1920 1026" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1555 1032L1920 1032" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M1550 1037L1560 1027" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1915 1037L1925 1027" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="1705.0" y="1021.0" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="1737.5" y="1038.4" font-size="20" text-anchor="middle">365 px</text>
+<rect x="365" y="226" width="500" height="392" fill="none" stroke="#111111" stroke-width="2.3"/>
+<text x="389" y="278.0" font-size="25" text-anchor="start">Отклонить материал</text>
+<rect x="801" y="250" width="40" height="40" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="821.0" y="278.0" font-size="25" text-anchor="middle">×</text>
+<path d="M365 618L365 667" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M865 618L865 667" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M365 661L865 661" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M360 666L370 656" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M860 666L870 656" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="582.5" y="650.0" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="615.0" y="667.4" font-size="20" text-anchor="middle">500 px</text>
+<path d="M365 226L318 226" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M365 618L318 618" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M324 226L324 618" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M319 231L329 221" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M319 623L329 613" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="252.0" y="411.0" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="312" y="428.4" font-size="20" text-anchor="end">392 px</text>
+<text x="389" y="325.04" font-size="22" text-anchor="start">Название материала</text>
+<text x="389" y="375.08" font-size="19" text-anchor="start">Причина отклонения</text>
+<rect x="389" y="389" width="452" height="118" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="615.0" y="454.4" font-size="20" text-anchor="middle">Поле для комментария</text>
+<rect x="389" y="548" width="452" height="46" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="615.0" y="577.4" font-size="20" text-anchor="middle">Подтвердить</text>
+<rect x="1055" y="226" width="500" height="473" fill="none" stroke="#111111" stroke-width="2.3"/>
+<text x="1079" y="278.0" font-size="25" text-anchor="start">Категория и теги</text>
+<rect x="1491" y="250" width="40" height="40" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="1511.0" y="278.0" font-size="25" text-anchor="middle">×</text>
+<path d="M1055 699L1055 748" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1555 699L1555 748" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1055 742L1555 742" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M1050 747L1060 737" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1550 747L1560 737" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="1272.5" y="731.0" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="1305.0" y="748.4" font-size="20" text-anchor="middle">500 px</text>
+<path d="M1055 226L1008 226" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1055 699L1008 699" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1014 226L1014 699" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M1009 231L1019 221" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1009 704L1019 694" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="942.0" y="451.5" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="1002" y="468.9" font-size="20" text-anchor="end">473 px</text>
+<text x="1079" y="325.04" font-size="22" text-anchor="start">Название материала</text>
+<text x="1079" y="375.08" font-size="19" text-anchor="start">Категория</text>
+<rect x="1079" y="389" width="452" height="46" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="1305.0" y="418.4" font-size="20" text-anchor="middle">Выбор категории</text>
+<text x="1079" y="476.08" font-size="19" text-anchor="start">Теги через запятую</text>
+<rect x="1079" y="490" width="452" height="46" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="1305.0" y="519.4" font-size="20" text-anchor="middle">Поле ввода</text>
+<text x="1079" y="574.08" font-size="19" text-anchor="start">До 10 тегов по 32 символа</text>
+<rect x="1079" y="629" width="452" height="46" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="1305.0" y="658.4" font-size="20" text-anchor="middle">Сохранить</text>
+<path d="M1555 389L1610 389" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1555 435L1610 435" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1604 389L1604 435" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M1599 394L1609 384" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1599 440L1609 430" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="1611" y="401.0" width="55.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="1616" y="418.4" font-size="20" text-anchor="start">46 px</text>
+<path d="M1079 791L1531 791" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M1074 796L1084 786" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1526 796L1536 786" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="1272.5" y="780.0" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="1305.0" y="797.4" font-size="20" text-anchor="middle">452 px</text>
+</g></svg>

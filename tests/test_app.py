@@ -197,6 +197,12 @@ class MixTest(unittest.TestCase):
         self.staff.call(f"users/{uid}?role=user", {})
         self.owner.call("admin", expected=403)
 
+    def test_last_editor(self):
+        root = self.staff.call("state")["user"]["id"]
+        self.staff.call("admin/settings/uploads?enabled=false", {})
+        with database.database() as q:
+            self.assertEqual(q("SELECT updated_by FROM site_settings WHERE name='uploads'")[0]["updated_by"], root)
+
     def test_settings(self):
         self.staff.call("admin/settings/registration?enabled=false", {})
         self.guest.call("auth/register", dict(name="listener", password="testing123"), 403)

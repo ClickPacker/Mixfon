@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="1320" viewBox="-120 -130 2160 1320">
+<title>Регистрация</title>
+<rect x="-120" y="-130" width="2160" height="1320" fill="white"/>
+<g font-family="Times New Roman, serif" fill="#111111">
+<text x="0" y="-70.44" font-size="33" text-anchor="start">08   Регистрация</text>
+<text x="1920" y="-73.0" font-size="25" text-anchor="end">/auth#register</text>
+<rect x="0" y="0" width="1920" height="1080" fill="none" stroke="#111111" stroke-width="2.7"/>
+<path d="M0 1080L0 1150" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1920 1080L1920 1150" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M0 1144L1920 1144" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M-5 1149L5 1139" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1915 1149L1925 1139" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="922.5" y="1133.0" width="75.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="960.0" y="1150.4" font-size="20" text-anchor="middle">1920 px</text>
+<path d="M0 0L-100 0" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M0 1080L-100 1080" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M-94 0L-94 1080" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M-99 5L-89 -5" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M-99 1085L-89 1075" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="-87" y="529.0" width="75.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="-82" y="546.4" font-size="20" text-anchor="start">1080 px</text>
+<path d="M0 100L1920 100" stroke="#111111" stroke-width="2.2" fill="none"/>
+<path d="M1795 0L1795 100" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M1790 5L1800 -5" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1790 105L1800 95" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="1802" y="39.0" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="1807" y="56.4" font-size="20" text-anchor="start">100 px</text>
+<text x="156" y="57.36" font-size="23" text-anchor="middle">Верхняя панель</text>
+<rect x="365" y="24" width="148" height="44" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="439.0" y="53.04" font-size="22" text-anchor="middle">Логотип</text>
+<rect x="559" y="24" width="83" height="44" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="600.5" y="52.4" font-size="20" text-anchor="middle">Обзор</text>
+<rect x="668" y="24" width="170" height="44" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="753.0" y="52.4" font-size="20" text-anchor="middle">Мои плейлисты</text>
+<rect x="1433" y="24" width="122" height="44" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="1494.0" y="52.72" font-size="21" text-anchor="middle">Создать</text>
+<path d="M1555 24L1626 24" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1555 68L1626 68" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1620 24L1620 68" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M1615 29L1625 19" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1615 73L1625 63" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="1627" y="35.0" width="55.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="1632" y="52.4" font-size="20" text-anchor="start">44 px</text>
+<path d="M365 0L365 -32" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1555 0L1555 -32" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M365 -26L1555 -26" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M360 -21L370 -31" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1550 -21L1560 -31" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="922.5" y="-37.0" width="75.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="960.0" y="-19.6" font-size="20" text-anchor="middle">1190 px</text>
+<path d="M0 1080L0 1026" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M365 1080L365 1026" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M0 1032L365 1032" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M-5 1037L5 1027" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M360 1037L370 1027" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="150.0" y="1021.0" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="182.5" y="1038.4" font-size="20" text-anchor="middle">365 px</text>
+<path d="M1555 1080L1555 1026" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1920 1080L1920 1026" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1555 1032L1920 1032" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M1550 1037L1560 1027" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1915 1037L1925 1027" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="1705.0" y="1021.0" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="1737.5" y="1038.4" font-size="20" text-anchor="middle">365 px</text>
+<rect x="510" y="154" width="900" height="621" fill="none" stroke="#111111" stroke-width="2.4"/>
+<path d="M939 154L939 775" stroke="#111111" stroke-width="1.6" fill="none"/>
+<text x="724" y="473.46" font-size="28" text-anchor="middle">Иллюстрация</text>
+<rect x="987" y="202" width="184" height="44" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="1079.0" y="230.72" font-size="21" text-anchor="middle">Вход</text>
+<rect x="1179" y="202" width="183" height="44" fill="none" stroke="#111111" stroke-width="3.5"/>
+<text x="1270.5" y="230.72" font-size="21" text-anchor="middle">Регистрация</text>
+<rect x="987" y="274" width="375" height="36" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="1174.5" y="300.0" font-size="25" text-anchor="middle">Создать аккаунт</text>
+<text x="987" y="353.08" font-size="19" text-anchor="start">Имя пользователя</text>
+<rect x="987" y="365" width="375" height="47" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="1174.5" y="394.26" font-size="18" text-anchor="middle">Поле ввода</text>
+<text x="987" y="441.08" font-size="19" text-anchor="start">Пароль</text>
+<rect x="987" y="453" width="375" height="47" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="1174.5" y="482.26" font-size="18" text-anchor="middle">Поле ввода</text>
+<text x="987" y="529.08" font-size="19" text-anchor="start">Повторите пароль</text>
+<rect x="987" y="541" width="375" height="47" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="1174.5" y="570.26" font-size="18" text-anchor="middle">Поле ввода</text>
+<path d="M1362 365L1474 365" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1362 412L1474 412" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1468 365L1468 412" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M1463 370L1473 360" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1463 417L1473 407" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="1475" y="377.5" width="55.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="1480" y="394.9" font-size="20" text-anchor="start">47 px</text>
+<path d="M1362 412L1474 412" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1362 453L1474 453" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1468 412L1468 453" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M1463 417L1473 407" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1463 458L1473 448" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="1475" y="421.5" width="55.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="1480" y="438.9" font-size="20" text-anchor="start">41 px</text>
+<rect x="987" y="602" width="375" height="60" fill="none" stroke="#111111" stroke-width="1.6"/>
+<text x="1174.5" y="638.08" font-size="19" text-anchor="middle">Требования к имени и паролю</text>
+<rect x="987" y="681" width="375" height="46" fill="none" stroke="#111111" stroke-width="2.5"/>
+<text x="1174.5" y="711.04" font-size="22" text-anchor="middle">Зарегистрироваться</text>
+<path d="M510 100L288 100" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M510 154L288 154" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M294 100L294 154" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M289 105L299 95" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M289 159L299 149" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="232.0" y="116.0" width="55.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="282" y="133.4" font-size="20" text-anchor="end">54 px</text>
+<path d="M510 154L288 154" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M510 775L288 775" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M294 154L294 775" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M289 159L299 149" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M289 780L299 770" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="222.0" y="453.5" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="282" y="470.9" font-size="20" text-anchor="end">621 px</text>
+<path d="M510 775L510 826" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M939 775L939 826" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M510 820L939 820" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M505 825L515 815" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M934 825L944 815" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="692.0" y="809.0" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="724.5" y="826.4" font-size="20" text-anchor="middle">429 px</text>
+<path d="M939 775L939 826" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1410 775L1410 826" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M939 820L1410 820" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M934 825L944 815" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1405 825L1415 815" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="1142.0" y="809.0" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="1174.5" y="826.4" font-size="20" text-anchor="middle">471 px</text>
+<path d="M510 835L510 884" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M1410 835L1410 884" stroke="#df4545" stroke-width="1.1" fill="none"/>
+<path d="M510 878L1410 878" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M505 883L515 873" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1405 883L1415 873" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="927.5" y="867.0" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="960.0" y="884.4" font-size="20" text-anchor="middle">900 px</text>
+<path d="M987 752L1362 752" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M982 757L992 747" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1357 757L1367 747" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="1142.0" y="741.0" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="1174.5" y="758.4" font-size="20" text-anchor="middle">375 px</text>
+<path d="M0 943L510 943" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M-5 948L5 938" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M505 948L515 938" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="222.5" y="932.0" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="255.0" y="949.4" font-size="20" text-anchor="middle">510 px</text>
+<path d="M1410 943L1920 943" stroke="#df4545" stroke-width="1.3" fill="none"/>
+<path d="M1405 948L1415 938" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<path d="M1915 948L1925 938" stroke="#df4545" stroke-width="1.5" fill="none"/>
+<rect x="1632.5" y="932.0" width="65.0" height="22.0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="1665.0" y="949.4" font-size="20" text-anchor="middle">510 px</text>
+</g></svg>
