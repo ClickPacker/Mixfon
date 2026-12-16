@@ -2,9 +2,11 @@ import hashlib
 import os
 import secrets
 import shutil
+import subprocess
 import time
 from contextlib import asynccontextmanager
-from tempfile import SpooledTemporaryFile
+from pathlib import Path
+from tempfile import SpooledTemporaryFile, TemporaryDirectory
 from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -164,6 +166,8 @@ def state(user=Depends(visitor)):
             tags.setdefault(row["media_id"], []).append(row["tag"])
         for item in media:
             item["tags"] = tags.get(item["id"], [])
+            if poster_exists(item):
+                item["poster"] = f"/api/poster/{item['id']}"
         visibility = "(public AND status='approved') OR owner_id=? OR (? AND status='pending')"
         playlists = q(f"""SELECT p.*, n.reason, u.name AS author, f.playlist_id IS NOT NULL AS favorite
                           FROM playlists p JOIN users u ON u.id=p.owner_id
@@ -196,7 +200,7 @@ def favorite(key: str, enabled: bool, user=Depends(member)):
 
 def remote(method, key, file=None, mime=None):
     import grpc
-    from google.protobuf.wrappers_pb2 import BytesValue, StringValue
+    from google.protobuf.wrappers_pb2 import BoolValue, BytesValue, StringValue
 
     def chunks():
         yield BytesValue(value=key.encode())
@@ -209,10 +213,61 @@ def remote(method, key, file=None, mime=None):
             if file is not None:
                 call = channel.stream_unary(path, BytesValue.SerializeToString, StringValue.FromString)
                 return call(chunks(), timeout=120, metadata=(("media-type", mime),)).value
+            if method == "Has":
+                call = channel.unary_unary(path, StringValue.SerializeToString, BoolValue.FromString)
+                return call(StringValue(value=key), timeout=5).value
             call = channel.unary_unary(path, StringValue.SerializeToString, StringValue.FromString)
             return call(StringValue(value=key), timeout=5).value
     except grpc.RpcError:
         raise HTTPException(503, "Хранилище недоступно")
+
+
+def poster_object_key(key):
+    return hashlib.sha256(("poster:" + key).encode()).hexdigest()[:32]
+
+
+def make_poster(file, key):
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return False
+    with TemporaryDirectory() as tmp:
+        source, target = Path(tmp) / "source", Path(tmp) / "poster.jpg"
+        file.seek(0)
+        with source.open("wb") as out:
+            shutil.copyfileobj(file, out)
+        try:
+            subprocess.run([ffmpeg, "-nostdin", "-loglevel", "error", "-y", "-i", str(source),
+                            "-an", "-frames:v", "1", "-vf", "scale=640:-2", str(target)],
+                           check=True, timeout=30, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except (subprocess.SubprocessError, OSError):
+            return False
+        if not target.is_file() or not target.stat().st_size:
+            return False
+        object_key = poster_object_key(key)
+        try:
+            with target.open("rb") as image:
+                if STORAGE:
+                    remote("Put", object_key, image, "image/jpeg")
+                else:
+                    with (DATA / object_key).open("wb") as out:
+                        shutil.copyfileobj(image, out)
+        except (HTTPException, OSError):
+            return False
+    return True
+
+
+def poster_exists(item):
+    if item["kind"] != "video":
+        return False
+    if not item["owner_id"]:
+        return (ROOT / "static" / "media" / (item["id"] + ".jpg")).is_file()
+    object_key = poster_object_key(item["id"])
+    if STORAGE:
+        try:
+            return bool(remote("Has", object_key))
+        except HTTPException:
+            return False
+    return (DATA / object_key).is_file()
 
 
 def save_media(file, user, kind, title, tags):
@@ -239,6 +294,8 @@ def save_media(file, user, kind, title, tags):
     else:
         with (DATA / key).open("wb") as target:
             shutil.copyfileobj(file, target)
+    if kind == "video":
+        make_poster(file, key)
     with database() as q:
         q("INSERT INTO media VALUES (?,?,?,?,?,?,'pending')", key, user["id"], title, kind, key, mime)
         for tag in tags:
@@ -277,6 +334,25 @@ def playback(key: str, user=Depends(visitor)):
     base = ROOT / "static" if item["object_key"].startswith("media/") else DATA
     return FileResponse(base / item["object_key"], media_type=item["mime"],
                         headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
+
+
+@app.get("/api/poster/{key}")
+def poster(key: str, user=Depends(visitor)):
+    with database() as q:
+        rows = q("""SELECT * FROM media WHERE id=? AND kind='video' AND
+                    (status='approved' OR owner_id=? OR ?)""",
+                 key, user["id"], user["role"] in ("admin", "superuser"))
+    if not rows or not poster_exists(rows[0]):
+        raise HTTPException(404, "Постер недоступен")
+    item = rows[0]
+    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"}
+    if not item["owner_id"]:
+        return FileResponse(ROOT / "static" / "media" / (key + ".jpg"),
+                            media_type="image/jpeg", headers=headers)
+    object_key = poster_object_key(key)
+    if STORAGE:
+        return RedirectResponse(remote("Sign", object_key), headers={"Cache-Control": "no-store"})
+    return FileResponse(DATA / object_key, media_type="image/jpeg", headers=headers)
 
 
 class Layer(BaseModel):

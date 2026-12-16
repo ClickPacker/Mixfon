@@ -12,6 +12,7 @@ function card(p,personal=false){
   cover.style.backgroundImage='url('+artwork(p)+')'
   cover.ariaLabel='Открыть '+p.title
   cover.innerHTML='<span>'+icon('sound')+p.layers.length+'</span><i>'+icon('play')+'</i>'
+  videoBackground(cover,p)
   const caption=element('div','caption')
   const info=element('div')
   info.append(link(p.title,url,'card-title'))
@@ -85,6 +86,7 @@ function feed(){
     const p=picks[index]
     $('featured').hidden=false
     $('featured').style.backgroundImage='url('+artwork(p)+')'
+    videoBackground($('featured'),p)
     $('feature-title').textContent=p.title
     $('feature-tracks').textContent=mediaFor(p).filter(m=>m.kind!=='video').map(m=>m.title).join('  ·  ')
     $('feature-open').href='/playlists/'+p.id

@@ -7,7 +7,7 @@ import boto3
 import grpc
 from botocore.config import Config
 from botocore.exceptions import ClientError
-from google.protobuf.wrappers_pb2 import BytesValue, StringValue
+from google.protobuf.wrappers_pb2 import BoolValue, BytesValue, StringValue
 
 BUCKET = os.environ["S3_BUCKET"]
 
@@ -46,6 +46,17 @@ def sign(message, context):
         "get_object", Params={"Bucket": BUCKET, "Key": message.value}, ExpiresIn=3600))
 
 
+def has(message, context):
+    validate(message.value, context)
+    try:
+        s3.head_object(Bucket=BUCKET, Key=message.value)
+        return BoolValue(value=True)
+    except ClientError as error:
+        if error.response["ResponseMetadata"]["HTTPStatusCode"] == 404:
+            return BoolValue(value=False)
+        raise
+
+
 if __name__ == "__main__":
     try:
         s3.head_bucket(Bucket=BUCKET)
@@ -57,6 +68,7 @@ if __name__ == "__main__":
     handlers = {
         "Put": grpc.stream_unary_rpc_method_handler(put, BytesValue.FromString, StringValue.SerializeToString),
         "Sign": grpc.unary_unary_rpc_method_handler(sign, StringValue.FromString, StringValue.SerializeToString),
+        "Has": grpc.unary_unary_rpc_method_handler(has, StringValue.FromString, BoolValue.SerializeToString),
     }
     server.add_generic_rpc_handlers((grpc.method_handlers_generic_handler("mixfon.Storage", handlers),))
     server.add_insecure_port("[::]:50051")

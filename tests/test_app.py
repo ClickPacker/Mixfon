@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -22,7 +23,8 @@ class Client:
         else:
             payload = body
         scope = dict(type="http", method="GET" if body is None else "POST", path=path,
-                     headers=headers, query_string=query.encode(), scheme="http", server=("test", 80))
+                     headers=headers, query_string=query.encode(), scheme="http", server=("test", 80),
+                     asgi={"spec_version": "2.4"})
         events = []
 
         async def receive():
@@ -45,7 +47,7 @@ class Client:
                 self.cookie = value.split(b";")[0]
         if page:
             return data.decode()
-        if data.startswith((b"RIFF", bytes.fromhex("1a45dfa3"))):
+        if data.startswith((b"RIFF", bytes.fromhex("1a45dfa3"), b"\xff\xd8")):
             return data
         return json.loads(data)
 
@@ -139,6 +141,18 @@ class MixTest(unittest.TestCase):
         self.assertTrue(all(p["author"] == "MixFon" and p["layers"] for p in items))
         self.assertGreater(len(self.guest.call("media/0")), 1000)
         self.assertGreater(len(self.guest.call("media/track0")), 1000)
+        self.assertGreater(len(self.guest.call("poster/0")), 100)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg не установлен")
+    def test_video_poster(self):
+        video = (Path(app.ROOT) / "static" / "media" / "0.webm").read_bytes()
+        key = self.owner.call("media?title=Lake&kind=video", video)
+        item = next(m for m in self.owner.call("state")["media"] if m["id"] == key)
+        self.assertEqual(item["poster"], f"/api/poster/{key}")
+        self.assertTrue(self.owner.call("poster/" + key).startswith(b"\xff\xd8"))
+        self.guest.call("poster/" + key, expected=404)
+        self.staff.call(f"review/media/{key}?status=approved", {})
+        self.assertTrue(self.guest.call("poster/" + key).startswith(b"\xff\xd8"))
 
     def test_social_visibility(self):
         other = Client()

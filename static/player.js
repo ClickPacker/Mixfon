@@ -53,7 +53,10 @@ function add(key,volume=50){
   player.muted=false
   player.loop=true
   player.volume=0
-  if(video) film.poster=['0','1'].includes(key)?'/static/media/'+key+'.jpg':''
+  if(video){
+    film.poster=item.poster||(['0','1'].includes(key)?'/static/media/'+key+'.jpg':'')
+    film.preload=film.poster?'metadata':'auto'
+  }
   player.src='/api/media/'+key
   const track={item,volume,player}
   tracks.set(key,track)

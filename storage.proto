@@ -7,4 +7,5 @@ service Storage {
   // The media-type metadata field carries the validated MIME type.
   rpc Put(stream google.protobuf.BytesValue) returns (google.protobuf.StringValue);
   rpc Sign(google.protobuf.StringValue) returns (google.protobuf.StringValue);
+  rpc Has(google.protobuf.StringValue) returns (google.protobuf.BoolValue);
 }

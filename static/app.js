@@ -149,15 +149,37 @@ function authorLink(p){
   return a
 }
 function mediaFor(p){
-  return p.layers.map(l=>state.media.find(m=>m.id===l.media_id)).filter(Boolean)
+  return (p?.layers||[]).map(l=>state.media.find(m=>m.id===l.media_id)).filter(Boolean)
+}
+function videoLayer(p){
+  return mediaFor(p).find(m=>m.kind==='video')
+}
+function posterFor(p){
+  const video=videoLayer(p)
+  return video?.poster || (video&&['0','1'].includes(video.id)?'/static/media/'+video.id+'.jpg':null)
 }
 function artwork(p){
-  const ids=p?.layers.map(l=>l.media_id)
-  if(ids?.includes('0')) return '/static/media/0.jpg'
-  if(ids?.includes('1')) return '/static/media/1.jpg'
+  const poster=posterFor(p)
+  if(poster) return poster
   const themes=['forest','sea','city','lake']
   const chosen=themes.includes(p?.id)?p.id:themes[parseInt(p?.id?.slice(-2),16)%4]||'lake'
   return '/static/media/'+chosen+'.svg'
+}
+function videoBackground(container,p){
+  container.querySelector(':scope > video.backdrop')?.remove()
+  if(posterFor(p)) return
+  const video=videoLayer(p)
+  if(!video) return
+  const node=document.createElement('video')
+  node.className='backdrop'
+  node.muted=true
+  node.loop=true
+  node.playsInline=true
+  node.preload='auto'
+  node.setAttribute('aria-hidden','true')
+  node.src='/api/media/'+video.id
+  node.oncanplay=()=>node.play().catch(()=>{})
+  container.prepend(node)
 }
 function favoriteButton(p,after){
   const b=button('',async()=>{
