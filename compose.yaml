@@ -6,11 +6,24 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       DATABASE_URL: postgresql://mixfon:${DB_PASSWORD:?set DB_PASSWORD}@db/mixfon
       STORAGE_ADDR: storage:50051
+      REDIS_URL: redis://redis:6379/0
     depends_on:
+      redis:
+        condition: service_healthy
       db:
         condition: service_healthy
       storage:
         condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   db:
     image: postgres:17-alpine

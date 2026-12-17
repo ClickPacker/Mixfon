@@ -34,7 +34,7 @@ class SchemaTest(unittest.TestCase):
             ]:
                 keys = q(f"PRAGMA foreign_key_list({table})")
                 self.assertEqual({(k["from"], k["table"]) for k in keys}, expected)
-            for media, playlist in [(None, None), ("rain", "sunset"), (None, "rain"), ("sunset", None)]:
+            for media, playlist in [(None, None), ("rain", "beach"), (None, "rain"), ("beach", None)]:
                 with self.assertRaises(sqlite3.IntegrityError):
                     q("INSERT INTO moderation_notes VALUES ('n',?,?, 'Ошибка')", media, playlist)
             q("INSERT INTO moderation_notes VALUES ('n','rain',NULL,'Файл')")
@@ -42,6 +42,18 @@ class SchemaTest(unittest.TestCase):
                 q("INSERT INTO moderation_notes VALUES ('other','rain',NULL,'Повтор')")
             with self.assertRaises(sqlite3.IntegrityError):
                 q("INSERT INTO site_settings VALUES ('uploads',TRUE,'missing')")
+
+    def test_video_duration_upgrade(self):
+        database.initialize()
+        database.seed_collection()
+        with database.database() as q:
+            q("ALTER TABLE layers DROP COLUMN video_seconds")
+            before = q("SELECT * FROM layers ORDER BY playlist_id, position")
+        database.initialize()
+        database.initialize()
+        with database.database() as q:
+            self.assertEqual(q("SELECT * FROM layers ORDER BY playlist_id, position"),
+                             [dict(row, video_seconds=None) for row in before])
 
     def test_split_upgrade(self):
         database.initialize()
@@ -52,7 +64,7 @@ class SchemaTest(unittest.TestCase):
             q("CREATE TABLE media_moderation_notes (media_id TEXT PRIMARY KEY, reason TEXT)")
             q("CREATE TABLE playlist_moderation_notes (playlist_id TEXT PRIMARY KEY, reason TEXT)")
             q("INSERT INTO media_moderation_notes VALUES ('rain','Файл')")
-            q("INSERT INTO playlist_moderation_notes VALUES ('sunset','Плейлист')")
+            q("INSERT INTO playlist_moderation_notes VALUES ('beach','Плейлист')")
             q("INSERT INTO site_settings VALUES ('registration',FALSE,'editor')")
         database.initialize()
         database.initialize()
@@ -60,7 +72,7 @@ class SchemaTest(unittest.TestCase):
             self.assertNotIn("role_updated_by", [r["name"] for r in q("PRAGMA table_info(users)")])
             self.assertEqual(q("SELECT updated_by FROM site_settings"), [{"updated_by": "editor"}])
             self.assertEqual(q("SELECT reason FROM moderation_notes WHERE media_id='rain'"), [{"reason": "Файл"}])
-            self.assertEqual(q("SELECT reason FROM moderation_notes WHERE playlist_id='sunset'"),
+            self.assertEqual(q("SELECT reason FROM moderation_notes WHERE playlist_id='beach'"),
                              [{"reason": "Плейлист"}])
             self.assertFalse(q("PRAGMA foreign_key_check"))
 
@@ -78,6 +90,7 @@ class SchemaTest(unittest.TestCase):
         database.initialize()
         database.initialize()
         with database.database() as q:
+            self.assertEqual(q("SELECT email FROM users WHERE id='u'"), [{"email": None}])
             self.assertEqual(q("SELECT reason FROM moderation_notes WHERE media_id='rain'"), [{"reason": "Файл"}])
             self.assertEqual(q("SELECT reason FROM moderation_notes WHERE playlist_id='rain'"), [{"reason": "Плейлист"}])
             self.assertEqual(q("SELECT enabled, updated_by FROM site_settings"),

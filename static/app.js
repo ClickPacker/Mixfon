@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id)
 const icons = {
+  bell:'M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 20a2.4 2.4 0 0 0 4 0',
   clock:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2",
   settings:"M3 7h6m4 0h8M3 17h11m4 0h3M13 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
   reload:"M20 11a8 8 0 1 0-2 7M20 4v7h-7",
@@ -52,8 +53,12 @@ async function api(path, body){
 window.addEventListener('unhandledrejection',e=>notify(e.reason.message))
 async function refresh(){
   state=await api('state')
-  $('account').innerHTML=icon('user')
-  $('account').append(state.user.name||'Войти')
+  const account=$('account'), user=state.user
+  account.href=user.id?'/authors/'+user.id:'/auth'
+  account.querySelector('span').textContent=user.name||'Войти'
+  account.title=account.ariaLabel=user.id?'Мой профиль · '+user.name:'Войти'
+  $('alerts').hidden=!user.id
+  if(user.id) $('alerts').href=account.pathname+'#notifications'
   $('admin-link').hidden=!['admin','superuser'].includes(state.user.role)
 }
 function button(label,action,style=''){
@@ -121,13 +126,10 @@ function consumeReturn(){
   }
   return saved
 }
-$('account').onclick=async()=>{
-  await refresh()
-  if(!state.user.id) return login()
-  const box=modal(state.user.name)
-  box.append(link('Мой профиль','/authors/'+state.user.id))
-  for(const m of state.media.filter(m=>m.owner_id===state.user.id)) box.append(row(m.title,[statuses[m.status],m.reason].filter(Boolean).join(' · ')))
-  box.append(button('Выйти',async()=>{await api('logout',{});location.replace('/')},'outline'))
+$('account').onclick=event=>{
+  if(state?.user.id) return
+  event.preventDefault()
+  login()
 }
 function element(tag,style='',label=''){
   const node=document.createElement(tag)

@@ -3,7 +3,16 @@ CREATE TABLE IF NOT EXISTS users (
     id VARCHAR(32) PRIMARY KEY,
     name VARCHAR(32) UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
+    email VARCHAR(254),
     role VARCHAR(9) NOT NULL DEFAULT 'user' CHECK (role IN ('user','admin','superuser'))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(email);
+
+CREATE TABLE IF NOT EXISTS reset_requests (
+    id VARCHAR(32) PRIMARY KEY,
+    user_id VARCHAR(32) UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at BIGINT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
@@ -42,6 +51,7 @@ CREATE TABLE IF NOT EXISTS layers (
     media_id VARCHAR(32) NOT NULL REFERENCES media(id),
     position INTEGER NOT NULL CHECK (position >= 0),
     volume INTEGER NOT NULL CHECK (volume BETWEEN 0 AND 100),
+    video_seconds INTEGER CHECK (video_seconds BETWEEN 1 AND 86400),
     PRIMARY KEY (playlist_id, media_id),
     UNIQUE (playlist_id, position)
 );

@@ -13,17 +13,21 @@
   </div>
   <div class="workspace">
     <section class="stage" id="stage">
-      <canvas id="scene" hidden aria-hidden="true"></canvas>
-      <video id="film" playsinline loop preload="metadata"></video>
       <div class="overlay">
         <div><small>Визуальный фон</small><strong id="visual"></strong></div>
         <button id="stage-play" data-icon="play" aria-label="Воспроизвести"></button>
-        <button id="replace" data-icon="video" aria-label="Выбрать видео" title="Выбрать видео"><span>Сменить фон</span></button>
+        <button id="add-video" data-icon="video" aria-label="Добавить видео" title="Добавить видео"><span>Добавить видео</span></button>
         <button id="screen" data-icon="expand" aria-label="На весь экран"></button>
       </div>
     </section>
     <aside class="mixer">
       <div class="bar"><h2>Дорожки <span id="track-count"></span></h2><button id="add" data-icon="plus">Добавить</button></div>
+      <div id="categories" role="group" aria-label="Дорожки по типу">
+        <button data-kind="video">Видео <span></span></button>
+        <button data-kind="music">Музыка <span></span></button>
+        <button data-kind="sound">Звуки <span></span></button>
+      </div>
+      <small id="queue-hint"></small>
       <div id="layers"></div>
       <div id="changes" hidden>
         <small>Не сохранено</small>
@@ -43,5 +47,10 @@
       <div class="volume"><button id="master-mute" aria-label="Выключить звук"></button><input id="master" type="range" min="0" max="100" value="80" aria-label="Общая громкость"><span id="master-value"></span></div>
     </section>
   </div>
+  <details id="credits" hidden>
+    <summary>Авторы аудиозаписей</summary>
+    <div></div>
+    Фрагменты с обработкой громкости и переходов · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
+  </details>
 </section>
 <div id="missing" class="empty" hidden><h2>Плейлист недоступен</h2><a href="/">Вернуться в обзор</a></div>

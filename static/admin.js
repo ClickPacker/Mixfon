@@ -1,4 +1,4 @@
-const sections={overview:'Сводка',queue:'Модерация','content-list':'Контент',people:'Пользователи',history:'Журнал действий',settings:'Настройки'}
+const sections={overview:'Сводка',queue:'Модерация','content-list':'Контент',people:'Пользователи',recovery:'Сброс пароля',history:'Журнал действий',settings:'Настройки'}
 const roles={user:'Пользователь',admin:'Администратор',superuser:'Суперпользователь'}
 const access={blocked:'Заблокирован',active:'Активен',archived:'В архиве'}
 const flags={registration:'Регистрация новых пользователей',uploads:'Загрузка аудио и видео'}
@@ -19,6 +19,7 @@ async function reloadPanel(){
     $('staff-role').textContent=roles[state.user.role]
     $('settings-link').hidden=!root
     $('pending').textContent=panel.totals.pending
+    await loadRequests()
     choose()
   }finally{$('reload').disabled=false}
 }
@@ -39,7 +40,7 @@ function choose(){
   }
   $('metrics').hidden=section!=='overview'
   $('tools').hidden=['overview','settings'].includes(section)
-  $('filter').hidden=section==='history'
+  $('filter').hidden=['history','recovery'].includes(section)
   renderPanel()
 }
 function matches(...values){
@@ -137,6 +138,42 @@ function peopleList(){
     entries.append(row(u.name,roles[u.role]+' · '+access[u.state],...actions))
   }
 }
+async function loadRequests(){
+  panel.requests=await api('admin/recovery')
+  $('reset-count').textContent=panel.requests.length
+}
+async function issueCode(request,submit){
+  submit.disabled=true
+  try{
+    const result=await api('admin/recovery/'+request.id+'/issue',{})
+    const deadline=new Date(result.expires_at*1000).toLocaleTimeString('ru-RU')
+    const box=modal('Отправьте код вручную',`
+      <p>Отправьте текст из поля ниже со своей почты на адрес <strong></strong>.</p>
+      <textarea readonly rows="5" aria-label="Текст письма"></textarea>
+      <small>Код действует до ${deadline} по местному времени. После закрытия окна он больше не отобразится.</small>`)
+    box.querySelector('strong').textContent=result.email
+    const message=box.querySelector('textarea')
+    message.value='Ваш код восстановления пароля MixFon: '+result.code+
+      '\n\nКод действует 30 минут с момента выдачи. Если вы не запрашивали сброс, проигнорируйте это письмо.'
+    box.append(button('Скопировать текст письма',async()=>{
+      message.select()
+      try{
+        await navigator.clipboard.writeText(message.value)
+        notify('Текст скопирован')
+      }catch{notify('Скопируйте выделенный текст вручную')}
+    },'primary'))
+    function clearMessage(){
+      message.value=''
+      window.removeEventListener('pagehide',clearMessage)
+    }
+    window.addEventListener('pagehide',clearMessage)
+    $('modal').addEventListener('close',clearMessage,{once:true})
+  }finally{
+    submit.disabled=false
+    await loadRequests()
+    if(section==='recovery') renderPanel()
+  }
+}
 function renderPanel(){
   entries.replaceChildren()
   if(section==='overview'){
@@ -150,6 +187,14 @@ function renderPanel(){
     materials(true,5)
   }else if(section==='queue'||section==='content-list') materials(section==='queue')
   else if(section==='people') peopleList()
+  else if(section==='recovery'){
+    for(const request of panel.requests){
+      if(!matches(request.name,request.email)) continue
+      const date=new Date(request.created_at*1000).toLocaleString('ru-RU')
+      entries.append(row(request.name,request.email+' · '+date,
+        button('Получить код',event=>issueCode(request,event.currentTarget),'primary')))
+    }
+  }
   else if(section==='history'){
     for(const event of panel.history){
       if(!matches(event.actor,event.action,event.target,event.detail)) continue
@@ -170,3 +215,9 @@ $('reload').onclick=reloadPanel
 window.onhashchange=choose
 window.onpageshow=e=>{if(e.persisted) reloadPanel()}
 reloadPanel()
+
+setInterval(async()=>{
+  if(document.hidden||!panel||$('modal').open||$('reload').disabled) return
+  await loadRequests()
+  if(section==='recovery') renderPanel()
+},30000)

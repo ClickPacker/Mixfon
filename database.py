@@ -40,17 +40,20 @@ def password_hash(password, salt=None):
 
 
 def apply_schema(q):
-    """Upgrade either previous moderation schema in the same transaction as creation."""
+    """Upgrade existing tables in the same transaction as creation."""
     if DSN:
         columns = {(r["table_name"], r["column_name"]) for r in q("""
             SELECT table_name, column_name FROM information_schema.columns
             WHERE table_schema=current_schema()
-              AND table_name IN ('users','site_settings','moderation_notes',
+              AND table_name IN ('users','layers','site_settings','moderation_notes',
                                  'media_moderation_notes','playlist_moderation_notes')""")}
     else:
-        tables = ("users", "site_settings", "moderation_notes",
+        tables = ("users", "layers", "site_settings", "moderation_notes",
                   "media_moderation_notes", "playlist_moderation_notes")
         columns = {(table, r["name"]) for table in tables for r in q(f"PRAGMA table_info({table})")}
+
+    if ("users", "name") in columns and ("users", "email") not in columns:
+        q("ALTER TABLE users ADD COLUMN email VARCHAR(254)")
 
     legacy = ("moderation_notes", "resource") in columns
     if legacy:
@@ -59,6 +62,8 @@ def apply_schema(q):
         if statement.strip():
             q(statement)
 
+    if ("layers", "media_id") in columns and ("layers", "video_seconds") not in columns:
+        q("ALTER TABLE layers ADD COLUMN video_seconds INTEGER CHECK (video_seconds BETWEEN 1 AND 86400)")
     if ("site_settings", "name") in columns and ("site_settings", "updated_by") not in columns:
         q("ALTER TABLE site_settings ADD COLUMN updated_by VARCHAR(32) REFERENCES users(id) ON DELETE SET NULL")
     if legacy:
@@ -91,14 +96,22 @@ def initialize():
         if password and not q("SELECT id FROM users WHERE name='admin'"):
             q("INSERT INTO users (id,name,password_hash,role) VALUES (?, 'admin', ?, 'superuser') ON CONFLICT DO NOTHING",
               secrets.token_hex(16), password_hash(password))
-        for key, title, kind, tag in [
-            ("piano", "Тихое пиано", "music", "музыка"),
-            ("rain", "Лёгкий дождь", "sound", "природа"),
-            ("waves", "Прибой", "sound", "вода"),
-            ("wind", "Ветер", "sound", "природа"),
+        for key, title, tag in [
+            ("rain", "Лёгкий дождь", "природа"),
+            ("waves", "Прибой", "вода"),
+            ("wind", "Ветер", "природа"),
+            ("fire", "Костёр", "огонь"),
+            ("city", "Город", "город"),
+            ("birds", "Пение птиц", "природа"),
+            ("river", "Ручей", "вода"),
+            ("crowd", "Ликование толпы", "праздник"),
+            ("fireworks", "Отдалённый салют", "праздник"),
         ]:
-            q("""INSERT INTO media VALUES (?, NULL, ?, ?, ?, 'audio/wav', 'approved')
-                 ON CONFLICT DO NOTHING""", key, title, kind, key + ".wav")
+            # Keep existing playlist references when replacing the built-in WAVs.
+            q("""INSERT INTO media VALUES (?, NULL, ?, 'sound', ?, 'audio/ogg', 'approved')
+                 ON CONFLICT (id) DO UPDATE SET object_key=excluded.object_key, mime=excluded.mime
+                 WHERE media.owner_id IS NULL AND media.object_key<>excluded.object_key""",
+              key, title, f"media/{key}.ogg")
             q("INSERT INTO media_tags VALUES (?, ?) ON CONFLICT DO NOTHING", key, tag)
 
 
@@ -107,30 +120,46 @@ def seed_collection():
     with database() as q:
         q("""INSERT INTO users (id,name,password_hash) VALUES ('editor','MixFon','!')
              ON CONFLICT DO NOTHING""")
+        # Retire only old editorial mixes. Keep tracks still used in personal copies.
+        q("""DELETE FROM playlists WHERE owner_id='editor'
+             AND id IN ('sunset','moon','forest','city','sea','lake')""")
+        q("""DELETE FROM media WHERE owner_id IS NULL
+             AND id IN ('piano','track0','track1','track2','track3','track4')
+             AND NOT EXISTS (SELECT 1 FROM layers WHERE media_id=media.id)""")
         for key, title, kind, tag in [
             ("0", "Янтарный закат", "video", "горы"),
             ("1", "Лунная ночь", "video", "ночь"),
-            ("fire", "Костёр", "sound", "огонь"),
-            ("city", "Город", "sound", "город"),
-            ("track0", "Тёплый ветер", "music", "вечер"),
-            ("track1", "Лунный свет", "music", "ночь"),
-            ("track2", "На волнах", "music", "море"),
-            ("track3", "После дождя", "music", "дождь"),
-            ("track4", "Новый день", "music", "утро"),
+            ("lagoon", "Бирюзовая лагуна", "video", "пляж"),
+            ("shore", "Волны у берега", "video", "море"),
+            ("pines", "Солнце сквозь сосны", "video", "лес"),
+            ("creek", "Лесной ручей", "video", "лес"),
+            ("salute", "Фейерверк над площадью", "video", "праздник"),
+            ("bokeh", "Золотые огни", "video", "праздник"),
+            ("dusk", "Сумерки над городом", "video", "город"),
+            ("skyline", "Вечерние огни", "video", "город"),
+            ("avenue", "Ночная магистраль", "video", "город"),
+            ("summit", "Снежные вершины", "video", "горы"),
+            ("mist", "Над облаками", "video", "горы"),
+            ("bassa", "Bassa Island Game Loop", "music", "пляж"),
+            ("garden", "Garden Music", "music", "лес"),
+            ("funk", "Celebration", "music", "праздник"),
+            ("jazz", "Night on the Docks - Sax", "music", "джаз"),
+            ("dreams", "Dreams Become Real", "music", "горы"),
         ]:
-            ext, mime = ("webm", "video/webm") if kind == "video" else ("wav", "audio/wav")
+            ext, mime = ("webm", "video/webm") if kind == "video" else ("ogg", "audio/ogg")
             q("""INSERT INTO media VALUES (?, NULL, ?, ?, ?, ?, 'approved')
                  ON CONFLICT DO NOTHING""", key, title, kind, f"media/{key}.{ext}", mime)
             q("INSERT INTO media_tags VALUES (?, ?) ON CONFLICT DO NOTHING", key, tag)
         for key, title, layers in [
-            ("sunset", "Янтарный закат", [("0", 0), ("track0", 65), ("fire", 40), ("wind", 20)]),
-            ("moon", "Лунная ночь", [("1", 0), ("track1", 55), ("waves", 40)]),
-            ("forest", "Дождь в лесу", [("track3", 42), ("rain", 65), ("wind", 32)]),
-            ("city", "Город просыпается", [("track4", 45), ("city", 35), ("rain", 22)]),
-            ("sea", "Морской бриз", [("track2", 55), ("waves", 60), ("wind", 15)]),
-            ("lake", "Вечер у озера", [("piano", 45), ("rain", 65), ("waves", 30)]),
+            ("beach", "Пляж", [("lagoon", 0), ("shore", 0), ("bassa", 41), ("waves", 68), ("wind", 20)]),
+            ("woodland", "Лес", [("pines", 0), ("creek", 0), ("garden", 32), ("birds", 59), ("river", 45)]),
+            ("festival", "Праздник", [("salute", 0), ("bokeh", 0), ("funk", 62),
+                                      ("crowd", 32), ("fireworks", 48)]),
+            ("metropolis", "Город", [("dusk", 0), ("skyline", 0), ("avenue", 0),
+                                     ("jazz", 55), ("city", 50), ("rain", 25)]),
+            ("mountains", "Горы", [("summit", 0), ("mist", 0), ("dreams", 44), ("wind", 52), ("fire", 31)]),
         ]:
             if q("""INSERT INTO playlists (id,owner_id,title,public,status)
                     VALUES (?,'editor',?,TRUE,'approved') ON CONFLICT DO NOTHING RETURNING id""", key, title):
                 for i, (media_id, volume) in enumerate(layers):
-                    q("INSERT INTO layers VALUES (?,?,?,?)", key, media_id, i, volume)
+                    q("INSERT INTO layers (playlist_id,media_id,position,volume) VALUES (?,?,?,?)", key, media_id, i, volume)

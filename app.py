@@ -17,6 +17,7 @@ from starlette.concurrency import run_in_threadpool
 
 import administration
 import demo
+import recovery
 from database import DATA, ROOT, database, initialize, password_hash, seed_collection
 
 STORAGE = os.getenv("STORAGE_ADDR")
@@ -90,6 +91,7 @@ def moderator(user=Depends(member)):
 
 
 app.include_router(administration.routes(moderator))
+app.include_router(recovery.routes(moderator))
 
 
 @app.get("/admin", include_in_schema=False)
@@ -118,19 +120,30 @@ class Credentials(BaseModel):
     password: str = Field(min_length=8, max_length=128)
 
 
-@app.post("/api/auth/{action}")
-def auth(action: Literal["login", "register"], data: Credentials, response: Response):
+class Registration(Credentials, recovery.Email):
+    pass
+
+
+@app.post("/api/auth/register")
+def register(data: Registration, response: Response):
     name = data.name.casefold()
     with database() as q:
-        if action == "register":
-            if not administration.settings(q)["registration"]:
-                raise HTTPException(403, "Регистрация временно закрыта")
-            if len(name) > 32:
-                raise HTTPException(400, "После приведения к нижнему регистру имя длиннее 32 символов")
-            if name in ("admin", "mixfon") or not q("""INSERT INTO users (id,name,password_hash) VALUES (?,?,?)
-                                           ON CONFLICT DO NOTHING RETURNING id""",
-                                        secrets.token_hex(16), name, password_hash(data.password)):
-                raise HTTPException(409, "Имя занято")
+        if not administration.settings(q)["registration"]:
+            raise HTTPException(403, "Регистрация временно закрыта")
+        if len(name) > 32:
+            raise HTTPException(400, "После приведения к нижнему регистру имя длиннее 32 символов")
+        uid = secrets.token_hex(16)
+        if name in ("admin", "mixfon") or not q("""INSERT INTO users (id,name,email,password_hash)
+                VALUES (?,?,?,?) ON CONFLICT DO NOTHING RETURNING id""",
+                uid, name, data.email, password_hash(data.password)):
+            raise HTTPException(409, "Имя или электронная почта уже заняты")
+        start_session(q, response, uid)
+
+
+@app.post("/api/auth/login")
+def login(data: Credentials, response: Response):
+    name = data.name.casefold()
+    with database() as q:
         rows = q("SELECT * FROM users WHERE name=?", name)
         if not rows or not secrets.compare_digest(
             rows[0]["password_hash"], password_hash(data.password, rows[0]["password_hash"].split(".")[0])
@@ -138,12 +151,16 @@ def auth(action: Literal["login", "register"], data: Credentials, response: Resp
             raise HTTPException(401, "Проверьте имя и пароль")
         if q("SELECT 1 FROM account_restrictions WHERE user_id=?", rows[0]["id"]):
             raise HTTPException(403, "Доступ к аккаунту ограничен")
-        token = secrets.token_urlsafe(32)
-        now = int(time.time())
-        q("DELETE FROM sessions WHERE expires_at<=?", now)
-        q("INSERT INTO sessions VALUES (?,?,?)", token_hash(token), rows[0]["id"], now + 604800)
-        response.set_cookie("session", token, max_age=604800, httponly=True, samesite="strict",
-                            secure=os.getenv("SECURE_COOKIE") == "1")
+        start_session(q, response, rows[0]["id"])
+
+
+def start_session(q, response, uid):
+    token = secrets.token_urlsafe(32)
+    now = int(time.time())
+    q("DELETE FROM sessions WHERE expires_at<=?", now)
+    q("INSERT INTO sessions VALUES (?,?,?)", token_hash(token), uid, now + 604800)
+    response.set_cookie("session", token, max_age=604800, httponly=True, samesite="strict",
+                        secure=os.getenv("SECURE_COOKIE") == "1")
 
 
 @app.post("/api/logout")
@@ -175,8 +192,10 @@ def state(user=Depends(visitor)):
                           LEFT JOIN favorites f ON f.playlist_id=p.id AND f.user_id=?
                           WHERE {visibility} ORDER BY (p.owner_id='editor'), p.title""", uid, uid, staff)
         layers = {}
-        for row in q(f"""SELECT playlist_id, media_id, volume FROM layers JOIN playlists
+        for row in q(f"""SELECT playlist_id, media_id, volume, video_seconds FROM layers JOIN playlists
                          ON playlist_id=playlists.id WHERE {visibility} ORDER BY position""", uid, staff):
+            if row["video_seconds"] is None:
+                del row["video_seconds"]
             layers.setdefault(row.pop("playlist_id"), []).append(row)
         for playlist in playlists:
             playlist["layers"] = layers.get(playlist["id"], [])
@@ -358,6 +377,7 @@ def poster(key: str, user=Depends(visitor)):
 class Layer(BaseModel):
     media_id: str
     volume: int = Field(ge=0, le=100)
+    video_seconds: int | None = Field(default=None, strict=True, ge=1, le=86400)
 
 
 class Mix(BaseModel):
@@ -375,15 +395,13 @@ def save(mix: Mix, user=Depends(member)):
     if not mix.title.strip() or len(ids) != len(mix.layers):
         raise HTTPException(400, "Укажите название и уберите повторы")
     with database() as q:
-        videos = 0
-        for media_id in ids:
+        for layer in mix.layers:
             rows = q("""SELECT kind FROM media WHERE id=? AND
-                        (status='approved' OR (owner_id=? AND status='pending'))""", media_id, user["id"])
+                        (status='approved' OR (owner_id=? AND status='pending'))""", layer.media_id, user["id"])
             if not rows:
                 raise HTTPException(400, "Удалите недоступные или отклонённые файлы")
-            videos += rows[0]["kind"] == "video"
-        if videos > 1:
-            raise HTTPException(400, "Выберите одно видео")
+            if layer.video_seconds is not None and rows[0]["kind"] != "video":
+                raise HTTPException(400, "Время показа можно задать только для видео")
         if mix.id:
             if not q("""UPDATE playlists SET title=?, public=?, status='pending', revision=revision+1
                         WHERE id=? AND owner_id=? AND revision=? RETURNING id""",
@@ -395,5 +413,6 @@ def save(mix: Mix, user=Depends(member)):
             q("INSERT INTO playlists (id,owner_id,title,public) VALUES (?,?,?,?)",
               key, user["id"], mix.title.strip(), mix.public)
         for position, layer in enumerate(mix.layers):
-            q("INSERT INTO layers VALUES (?,?,?,?)", key, layer.media_id, position, layer.volume)
+            q("""INSERT INTO layers (playlist_id, media_id, position, volume, video_seconds)
+                 VALUES (?,?,?,?,?)""", key, layer.media_id, position, layer.volume, layer.video_seconds)
     return key

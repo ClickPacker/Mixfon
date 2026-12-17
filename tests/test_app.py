@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import app
 import database
+import recovery
 
 
 class Client:
@@ -47,12 +48,15 @@ class Client:
                 self.cookie = value.split(b";")[0]
         if page:
             return data.decode()
-        if data.startswith((b"RIFF", bytes.fromhex("1a45dfa3"), b"\xff\xd8")):
+        if data.startswith((b"RIFF", b"OggS", bytes.fromhex("1a45dfa3"), b"\xff\xd8")):
             return data
         return json.loads(data)
 
     def auth(self, name, action="register"):
-        self.call("auth/" + action, dict(name=name, password="testing123"))
+        data = dict(name=name, password="testing123")
+        if action == "register":
+            data["email"] = ("alice" if name == "Алиса" else name) + "@example.com"
+        self.call("auth/" + action, data)
 
 
 class MixTest(unittest.TestCase):
@@ -67,6 +71,88 @@ class MixTest(unittest.TestCase):
         self.owner, self.staff, self.guest = Client(), Client(), Client()
         self.owner.auth("Алиса")
         self.staff.auth("admin", "login")
+
+    def test_recovery_unavailable(self):
+        with patch.object(recovery.cache, "ttl", side_effect=recovery.redis.ConnectionError):
+            for email in ("alice@example.com", "missing@example.com"):
+                self.guest.call("auth/forgot", dict(email=email), 503)
+        self.assertEqual(self.staff.call("admin/recovery"), [])
+
+    def test_registration_email(self):
+        data = dict(name="other", password="testing123")
+        self.guest.call("auth/register", data, 422)
+        self.guest.call("auth/register", dict(data, email="broken"), 422)
+        self.guest.call("auth/register", dict(data, email=" ALICE@example.com "), 409)
+        self.guest.call("auth/register", dict(data, email=" Other@example.com "))
+        with database.database() as q:
+            self.assertEqual(q("SELECT email FROM users WHERE name='other'")[0]["email"], "other@example.com")
+        self.assertNotIn("email", self.guest.call("state")["user"])
+
+    @unittest.skipUnless(os.getenv("REDIS_URL"), "Для проверки кодов нужен Redis")
+    def test_recovery(self):
+        email = dict(email="Alice@example.com")
+        uid = self.owner.call("state")["user"]["id"]
+        key = recovery.code_key(uid)
+        self.addCleanup(recovery.cache.delete, key)
+        path = "admin/recovery"
+        self.guest.call(path, expected=401)
+        self.owner.call(path, expected=403)
+        generic = self.guest.call("auth/forgot", dict(email="missing@example.com"))
+        self.assertEqual(self.staff.call(path), [])
+        for _ in range(2):
+            self.assertEqual(self.guest.call("auth/forgot", email), generic)
+        pending, = self.staff.call(path)
+        self.assertEqual(pending["email"], "alice@example.com")
+        issue = path + "/" + pending["id"] + "/issue"
+        self.owner.call(issue, {}, 403)
+        with patch.object(recovery.cache, "pipeline", side_effect=recovery.redis.ConnectionError):
+            self.staff.call(issue, {}, 503)
+        self.assertEqual(self.staff.call(path), [pending])
+        result = self.staff.call(issue, {})
+        self.staff.call(issue, {}, 409)
+        self.assertEqual(self.staff.call(path), [])
+        self.assertTrue(1795 <= recovery.cache.ttl(key) <= 1800)
+        self.assertNotIn(result["code"], str(self.staff.call("admin")["history"][0]["detail"]))
+        data = dict(email, password="updated123", code=result["code"])
+        wrong = str((int(result["code"]) + 1) % 100000000).zfill(8)
+        self.guest.call("auth/reset", dict(data, code=wrong), 400)
+        self.assertEqual(recovery.cache.hget(key, "attempts"), b"4")
+        self.guest.call("auth/reset", data)
+        self.assertFalse(recovery.cache.exists(key))
+        self.guest.call("auth/reset", data, 400)
+        self.assertIsNone(self.owner.call("state")["user"]["id"])
+        self.owner.call("auth/login", dict(name="Алиса", password="testing123"), 401)
+        self.owner.call("auth/login", dict(name="Алиса", password=data["password"]))
+
+    @unittest.skipUnless(os.getenv("REDIS_URL"), "Для проверки кодов нужен Redis")
+    def test_recovery_limits(self):
+        uid = self.owner.call("state")["user"]["id"]
+        key = recovery.code_key(uid)
+        self.addCleanup(recovery.cache.delete, key)
+        email = dict(email="alice@example.com")
+        self.guest.call("auth/forgot", email)
+        pending, = self.staff.call("admin/recovery")
+        issue = "admin/recovery/" + pending["id"] + "/issue"
+        self.staff.call(f"users/{uid}?role=admin", {})
+        self.assertEqual(self.owner.call("admin/recovery"), [])
+        self.owner.call(issue, {}, 403)
+        result = self.staff.call(issue, {})
+        self.guest.call("auth/forgot", email)
+        self.assertEqual(self.staff.call("admin/recovery"), [])
+        data = dict(email, password="testing234", code=result["code"])
+        wrong = "11111111" if result["code"] != "11111111" else "22222222"
+        for _ in range(5):
+            self.guest.call("auth/reset", dict(data, code=wrong), 400)
+        self.assertFalse(recovery.cache.exists(key))
+        self.guest.call("auth/reset", data, 400)
+        self.guest.call("auth/forgot", email)
+        pending, = self.staff.call("admin/recovery")
+        result = self.staff.call("admin/recovery/" + pending["id"] + "/issue", {})
+        recovery.cache.expire(key, 0)
+        self.guest.call("auth/reset", dict(data, code=result["code"]), 400)
+        self.staff.call(f"admin/users/{uid}?state=blocked", {})
+        self.guest.call("auth/forgot", email)
+        self.assertEqual(self.staff.call("admin/recovery"), [])
 
     def test_publication(self):
         raw = b"RIFF0000WAVEdata"
@@ -117,30 +203,85 @@ class MixTest(unittest.TestCase):
         videos = [m["id"] for m in self.owner.call("state")["media"] if m["kind"] == "video"]
         layers = [dict(media_id=key, volume=10) for key in videos]
         mix = dict(title="Lake", public=False, layers=layers)
-        self.owner.call("playlists", mix, 400)
-        layers[1] = dict(media_id="rain", volume=101)
+        for seconds in (0, -1, 86401, 2.5):
+            layers[0]["video_seconds"] = seconds
+            self.owner.call("playlists", mix, 422)
+        layers[0]["video_seconds"] = 30
+        pid = self.owner.call("playlists", mix)
+        self.assertEqual(self.owner.call("state")["playlists"][0]["layers"], layers)
+        mix.update(id=pid, revision=1)
+        layers.reverse()
+        layers.insert(1, dict(media_id="rain", volume=101))
         self.owner.call("playlists", mix, 422)
         layers[1]["volume"] = 0
+        layers[1]["video_seconds"] = 5
+        self.owner.call("playlists", mix, 400)
+        del layers[1]["video_seconds"]
         layers.append(dict(media_id="rain", volume=20))
         self.owner.call("playlists", mix, 400)
-        layers[2]["media_id"] = "piano"
+        layers[-1]["media_id"] = "wind"
         self.owner.call("playlists", mix)
         self.assertEqual(self.owner.call("state")["playlists"][0]["layers"], layers)
+
+    def test_stock_sounds(self):
+        mix = dict(title="Парк", public=False, layers=[dict(media_id="rain", volume=37)])
+        self.owner.call("playlists", mix)
+        with database.database() as q:
+            q("UPDATE media SET object_key='rain.wav', mime='audio/wav' WHERE id='rain'")
+            q("UPDATE media SET object_key='media/fire.wav', mime='audio/wav' WHERE id='fire'")
+        database.initialize()
+        self.assertEqual(self.owner.call("state")["playlists"][0]["layers"], mix["layers"])
+        for key in ("rain", "waves", "wind", "city", "fire", "birds", "river"):
+            with self.subTest(key=key):
+                data = self.guest.call("media/" + key)
+                self.assertTrue(data.startswith(b"OggS"))
+                self.assertIn(b"OpusHead", data[:100])
+
+    def test_retire_editor_examples(self):
+        uid = self.owner.call("state")["user"]["id"]
+        with database.database() as q:
+            q("INSERT INTO users (id,name,password_hash) VALUES ('editor','MixFon','!')")
+            q("INSERT INTO playlists (id,title,owner_id) VALUES ('sunset','Старый','editor')")
+            q("INSERT INTO playlists (id,title,owner_id) VALUES ('city','Личный',?)", uid)
+            for key in ("track0", "track1"):
+                q("INSERT INTO media VALUES (?,NULL,?,'music',?,'audio/wav','approved')",
+                  key, key, f"media/{key}.wav")
+            q("INSERT INTO layers (playlist_id,media_id,position,volume) VALUES ('sunset','track0',0,50)")
+            q("INSERT INTO layers (playlist_id,media_id,position,volume) VALUES ('city','track1',0,31)")
+        database.seed_collection()
+        database.seed_collection()
+        with database.database() as q:
+            self.assertFalse(q("SELECT id FROM playlists WHERE id='sunset'"))
+            self.assertFalse(q("SELECT id FROM media WHERE id='track0'"))
+            self.assertEqual(q("SELECT media_id,volume FROM layers WHERE playlist_id='city'"),
+                             [dict(media_id="track1", volume=31)])
 
     def test_multi_page_collection(self):
         database.seed_collection()
         database.seed_collection()
         for path, marker in [("/", "featured"), ("/library", "profile"),
-                             ("/authors/editor", "author-name"), ("/playlists/sunset", "stage"),
+                             ("/authors/editor", "author-name"), ("/playlists/beach", "stage"),
                              ("/create", "master")]:
             html = self.guest.call(path, page=True)
             self.assertIn(f'id="{marker}"', html)
             self.assertNotIn("{{", html)
         items = self.guest.call("state")["playlists"]
-        self.assertEqual(len(items), 6)
+        self.assertEqual({p["title"] for p in items}, {"Пляж", "Лес", "Праздник", "Город", "Горы"})
+        media = {m["id"]: m for m in self.guest.call("state")["media"]}
+        for playlist in items:
+            ids = [layer["media_id"] for layer in playlist["layers"]]
+            kinds = [media[key]["kind"] for key in ids]
+            self.assertGreaterEqual(kinds.count("video"), 2)
+            self.assertGreaterEqual(kinds.count("sound"), 2)
+            self.assertIn("music", kinds)
+            for key in ids:
+                ext = "webm" if media[key]["kind"] == "video" else "ogg"
+                self.assertTrue((app.ROOT / "static" / "media" / f"{key}.{ext}").is_file())
+                if ext == "webm":
+                    self.assertTrue((app.ROOT / "static" / "media" / f"{key}.jpg").is_file())
         self.assertTrue(all(p["author"] == "MixFon" and p["layers"] for p in items))
         self.assertGreater(len(self.guest.call("media/0")), 1000)
-        self.assertGreater(len(self.guest.call("media/track0")), 1000)
+        self.assertGreater(len(self.guest.call("media/bassa")), 1000)
         self.assertGreater(len(self.guest.call("poster/0")), 100)
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg не установлен")
@@ -219,7 +360,7 @@ class MixTest(unittest.TestCase):
 
     def test_settings(self):
         self.staff.call("admin/settings/registration?enabled=false", {})
-        self.guest.call("auth/register", dict(name="listener", password="testing123"), 403)
+        self.guest.call("auth/register", dict(name="listener", email="listener@example.com", password="testing123"), 403)
         self.staff.call("admin/settings/uploads?enabled=false", {})
         self.owner.call("media?title=Lake&kind=sound", b"RIFF0000WAVEdata", 403)
         database.initialize()

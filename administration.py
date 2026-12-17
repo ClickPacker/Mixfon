@@ -104,6 +104,7 @@ def routes(moderator):
                 q("""INSERT INTO account_restrictions VALUES (?,?)
                      ON CONFLICT (user_id) DO UPDATE SET state=excluded.state""", key, state)
                 q("DELETE FROM sessions WHERE user_id=?", key)
+                q("DELETE FROM reset_requests WHERE user_id=?", key)
             labels = {"active": "Доступ восстановлен", "blocked": "Блокировка", "archived": "В архив"}
             audit(q, user, labels[state], target["name"])
 

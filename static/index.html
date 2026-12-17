@@ -17,7 +17,8 @@
     <a id="admin-link" href="/admin" hidden>Управление</a>
   </nav>
   <a class="create primary" href="/create" data-icon="plus">Создать</a>
-  <button id="account" class="outline" data-icon="user">Войти</button>
+  <a id="alerts" data-icon="bell" aria-label="Уведомления" title="Уведомления" hidden></a>
+  <a id="account" class="outline" href="/auth" data-icon="user"><span>Войти</span></a>
 </header>
 <main>{{page}}</main>
 <dialog id="modal">
